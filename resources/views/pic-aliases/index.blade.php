@@ -58,13 +58,14 @@
                        class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
             </div>
             <div class="w-full md:w-52">
-                <label for="status" class="mb-1 block text-xs font-medium text-gray-700">Status</label>
-                <select name="status" id="status" class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">Semua status</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Pending</option>
-                    <option value="mapped" @selected(request('status') === 'mapped')>Mapped</option>
-                    <option value="ignored" @selected(request('status') === 'ignored')>Ignored</option>
-                </select>
+                <x-form.search-select
+                    name="status"
+                    label="Status"
+                    :options="['pending' => 'Pending', 'mapped' => 'Mapped', 'ignored' => 'Ignored']"
+                    :value="request('status')"
+                    placeholder="Semua status"
+                    search-placeholder="Cari status..."
+                />
             </div>
             <div class="flex gap-2">
                 <button type="submit" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Filter</button>

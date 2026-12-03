@@ -2,7 +2,7 @@
 
 Aplikasi manajemen aset tetap rumah sakit berbasis **Laravel 12**: pendataan aset, PIC, serah terima aset (berita acara + cetak), QR code label aset, dan import data dari Excel.
 
-Tabel `users` dan `units` di aplikasi ini adalah **replika** dari database `sistem-user`. Sinkronisasi dilakukan lewat command `users:sync`, bukan pembacaan lintas database saat runtime.
+Tabel `users` dan `units` di aplikasi ini adalah **replika** dari database `sistem-user`. Sinkronisasi berjalan **otomatis saat user login** (just-in-time) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users — tanpa perlu command line.
 
 ---
 
@@ -87,7 +87,7 @@ DB_PASSWORD=password_anda
 
 ### 3.2 Database sumber user (`db_user`) — opsional
 
-Hanya diperlukan bila Anda ingin **menyinkronkan** user & unit dari `sistem-user`. Aplikasi tetap bisa berjalan tanpanya (login memakai tabel `users` lokal).
+Hanya diperlukan bila Anda ingin **menyinkronkan** user & unit dari `sistem-user`. Tanpa koneksi ini, login user yang sudah ada di tabel lokal tetap berjalan; hanya penarikan user baru yang tidak bisa dilakukan.
 
 ```dotenv
 SHARED_DB_HOST=127.0.0.1
@@ -95,6 +95,11 @@ SHARED_DB_PORT=5432
 SHARED_DB_DATABASE=db_user
 SHARED_DB_USERNAME=postgres
 SHARED_DB_PASSWORD=password_anda
+
+# Opsional — kontrol sinkronisasi otomatis
+USERS_SYNC_ENABLED=true
+USERS_SYNC_JIT=true
+USERS_SYNC_COOLDOWN=60
 ```
 
 Struktur yang diharapkan pada `db_user`:
@@ -120,24 +125,55 @@ php artisan migrate --seed
 
 ## 4. Sinkronisasi User & Unit
 
-Setelah `.env` bagian `SHARED_DB_*` benar dan database `db_user` tersedia:
+Tabel `users` dan `units` di aplikasi ini adalah replika `sistem-user`. Sinkronisasi **tidak wajib** dijalankan manual — ada dua jalur otomatis:
+
+| Jalur | Kapan | Cakupan |
+|---|---|---|
+| **Just-in-time (JIT)** | Saat user login dan belum ada di tabel lokal | Satu user tersebut |
+| **Tombol "Sinkronkan"** | Saat admin menekan tombol di halaman **Users** | Seluruh user & unit |
+
+Command line tetap tersedia untuk operasi massal atau otomasi:
 
 ```bash
 # Lihat rencana perubahan tanpa menulis ke database
 php artisan users:sync --dry-run
 
-# Terapkan sinkronisasi
+# Terapkan sinkronisasi seluruh user/unit
 php artisan users:sync
 ```
 
-Perilaku yang perlu diketahui:
+### Cara kerja JIT saat login
 
-- **ID disalin apa adanya** dari sumber, agar referensi tetap konsisten.
-- **Password lokal tidak ditimpa.** User baru hasil sinkronisasi diberi password acak sehingga belum bisa login sampai cutover autentikasi dilakukan.
-- **`role_id` lokal tidak ditimpa.** Role dikelola di aplikasi ini.
+1. Login mencari user di tabel lokal `users`.
+2. Bila tidak ditemukan, aplikasi menanyakan `sistem-user` (`db_user.users`).
+3. Password diverifikasi ke **hash bcrypt di `sistem-user`**.
+4. Hanya bila password cocok, user disalin ke tabel lokal beserta hash password-nya.
+5. Login berikutnya sepenuhnya lokal, tanpa menyentuh `db_user`.
+
+Percobaan login dengan password salah **tidak** meninggalkan baris user baru.
+
+Perilaku lain yang perlu diketahui:
+
+- **ID disalin apa adanya** dari sumber, agar referensi (PIC, serah terima) tetap konsisten.
+- **Password lokal yang sudah ada tidak ditimpa.** Hash sumber hanya dipakai untuk user yang baru disalin.
+- **Baris lama hasil sinkronisasi versi sebelumnya** (yang password-nya berupa string acak sehingga tidak bisa login) akan diselaraskan dengan hash `sistem-user` pada login pertama yang berhasil, lalu dicatat di log.
+- **`role_id` lokal tidak ditimpa.** Role dikelola di aplikasi ini; user baru otomatis mendapat role `user`.
 - User yang hilang di sumber **tidak dihapus**, hanya dilaporkan.
+- Bila `sistem-user` tidak dapat dihubungi, login user lokal **tetap berjalan**. Kegagalan koneksi di-cache selama `USERS_SYNC_COOLDOWN` detik agar login tidak menunggu timeout berulang.
 
-Jalankan ulang command ini setiap kali ada perubahan user/unit di `sistem-user` (aman dijalankan berulang — idempoten).
+### Konfigurasi
+
+| Variabel `.env` | Default | Keterangan |
+|---|---|---|
+| `USERS_SYNC_ENABLED` | `true` | Matikan untuk memblokir seluruh sinkronisasi |
+| `USERS_SYNC_JIT` | `true` | Matikan untuk mematikan penarikan user saat login |
+| `USERS_SYNC_COOLDOWN` | `60` | Detik jeda setelah koneksi `sistem-user` gagal |
+
+### Sumber kredensial
+
+Login memakai password dari `sistem-user`. Kolom `password` di `db_user.users` berisi hash **bcrypt**, sehingga bisa diverifikasi dan disalin tanpa mengetahui password aslinya. Karena itu tidak perlu ada migrasi password atau permintaan user mengganti password saat cutover.
+
+> **Catatan:** route `POST /login` dibatasi `throttle:10,1` (10 percobaan per menit) karena login dapat memicu verifikasi ke database `sistem-user`.
 
 ---
 
@@ -203,7 +239,7 @@ php artisan queue:work --tries=3
 
 | Perintah | Fungsi |
 |---|---|
-| `php artisan users:sync` | Sinkronkan user & unit dari `sistem-user` |
+| `php artisan users:sync` | Sinkronkan seluruh user & unit dari `sistem-user` (opsional — UI & login sudah otomatis) |
 | `php artisan users:sync --dry-run` | Simulasi sinkronisasi tanpa menulis |
 | `php artisan assets:import-pic-aliases` | Impor teks PIC lama dari CSV ke tabel `pic_aliases` (status `pending`) |
 | `php artisan assets:map-pic --dry-run` | Tampilkan rencana pemetaan PIC |
@@ -267,11 +303,15 @@ Periksa `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` di `.e
 php artisan config:clear
 ```
 
-**`users:sync` gagal koneksi**
-Bagian `SHARED_DB_*` belum benar atau database `db_user` belum ada. Command ini opsional — aplikasi tetap berjalan tanpanya.
+**Sinkronisasi user gagal koneksi ke `sistem-user`**
+Bagian `SHARED_DB_*` belum benar atau database `db_user` belum ada. Login user lokal **tetap berjalan**; hanya penarikan user baru yang tertunda. Perbaiki `.env`, lalu jalankan `php artisan config:clear` dan tekan tombol **Sinkronkan** di halaman Users.
 
-**Login gagal padahal user ada**
-User hasil `users:sync` diberi password acak dan belum bisa login. Gunakan akun admin lokal, atau set password user tersebut terlebih dahulu.
+**Login gagal padahal user ada di `sistem-user`**
+Periksa pesan di `storage/logs/laravel.log`. Bila sumber tidak bisa dihubungi, aplikasi menyimpan status "tidak tersedia" selama `USERS_SYNC_COOLDOWN` detik — login akan gagal sampai masa tenggang habis dan koneksi pulih. Untuk memaksa percobaan ulang segera:
+
+```bash
+php artisan cache:clear
+```
 
 **Perubahan `.env` tidak berpengaruh**
 Bersihkan cache konfigurasi:

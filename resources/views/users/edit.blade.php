@@ -41,16 +41,15 @@
             @method('PUT')
 
             <div class="max-w-md">
-                <label for="role_id" class="block text-sm font-medium text-gray-700">Role aset</label>
-                <select id="role_id" name="role_id"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                    <option value="">Tanpa role</option>
-                    @foreach($roles as $role)
-                        <option value="{{ $role->id }}" @selected((string) old('role_id', $user->role_id) === (string) $role->id)>
-                            {{ $role->display_name }}
-                        </option>
-                    @endforeach
-                </select>
+                <x-form.search-select
+                    name="role_id"
+                    label="Role aset"
+                    :options="$roles->pluck('display_name', 'id')->all()"
+                    :value="$user->role_id"
+                    placeholder="Tanpa role"
+                    :clearable="true"
+                    search-placeholder="Cari role..."
+                />
                 @error('role_id')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror

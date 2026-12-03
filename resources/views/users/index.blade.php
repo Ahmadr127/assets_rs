@@ -63,25 +63,25 @@
                 </div>
 
                 <div>
-                    <label for="unit_id" class="block text-sm font-medium text-gray-700">Unit</label>
-                    <select name="unit_id" id="unit_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                        <option value="">Semua unit</option>
-                        @foreach($units as $id => $nama)
-                            <option value="{{ $id }}" @selected((string) request('unit_id') === (string) $id)>{{ $nama }}</option>
-                        @endforeach
-                    </select>
+                    <x-form.search-select
+                        name="unit_id"
+                        label="Unit"
+                        :options="$units"
+                        :value="request('unit_id')"
+                        placeholder="Semua unit"
+                        search-placeholder="Cari unit..."
+                    />
                 </div>
 
                 <div>
-                    <label for="role_id" class="block text-sm font-medium text-gray-700">Role</label>
-                    <select name="role_id" id="role_id"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
-                        <option value="">Semua role</option>
-                        @foreach($roles as $id => $nama)
-                            <option value="{{ $id }}" @selected((string) request('role_id') === (string) $id)>{{ $nama }}</option>
-                        @endforeach
-                    </select>
+                    <x-form.search-select
+                        name="role_id"
+                        label="Role"
+                        :options="$roles"
+                        :value="request('role_id')"
+                        placeholder="Semua role"
+                        search-placeholder="Cari role..."
+                    />
                 </div>
             </div>
 

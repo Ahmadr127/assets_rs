@@ -27,12 +27,14 @@
                 @csrf
 
                 <div>
-                    <x-form.user-picker
+                    <x-form.search-select
                         name="to_user_id"
                         label="PIC Baru"
-                        :value="old('to_user_id')"
-                        :text="old('to_user_id_text', '')"
                         placeholder="Cari nama, NIP, atau username..."
+                        :value="old('to_user_id')"
+                        :search-url="route('lookup.users', absolute: false)"
+                        :required="true"
+                        search-placeholder="Ketik nama, NIP, atau username..."
                     />
                     <p class="mt-1 text-xs text-gray-500">PIC baru wajib user dari tabel user aset (replika sistem-user).</p>
                 </div>
@@ -47,35 +49,41 @@
                     </div>
 
                     <div>
-                        <label for="location_id" class="mb-1 block text-sm font-medium text-gray-700">Lokasi</label>
-                        <select name="location_id" id="location_id" class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="">Ikuti data aset</option>
-                            @foreach($locations as $id => $name)
-                                <option value="{{ $id }}" @selected((string) old('location_id', $fixedAsset->location_id) === (string) $id)>{{ $name }}</option>
-                            @endforeach
-                        </select>
+                        <x-form.search-select
+                            name="location_id"
+                            label="Lokasi"
+                            :options="$locations"
+                            :value="$fixedAsset->location_id"
+                            placeholder="Ikuti data aset"
+                            :clearable="true"
+                            search-placeholder="Cari lokasi..."
+                        />
                         @error('location_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label for="condition_id" class="mb-1 block text-sm font-medium text-gray-700">Kondisi</label>
-                        <select name="condition_id" id="condition_id" class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="">Ikuti data aset</option>
-                            @foreach($conditions as $id => $name)
-                                <option value="{{ $id }}" @selected((string) old('condition_id', $fixedAsset->condition_id) === (string) $id)>{{ $name }}</option>
-                            @endforeach
-                        </select>
+                        <x-form.search-select
+                            name="condition_id"
+                            label="Kondisi"
+                            :options="$conditions"
+                            :value="$fixedAsset->condition_id"
+                            placeholder="Ikuti data aset"
+                            :clearable="true"
+                            search-placeholder="Cari kondisi..."
+                        />
                         @error('condition_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label for="status_id" class="mb-1 block text-sm font-medium text-gray-700">Status Aset</label>
-                        <select name="status_id" id="status_id" class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="">Ikuti data aset</option>
-                            @foreach($statuses as $id => $name)
-                                <option value="{{ $id }}" @selected((string) old('status_id', $fixedAsset->status_id) === (string) $id)>{{ $name }}</option>
-                            @endforeach
-                        </select>
+                        <x-form.search-select
+                            name="status_id"
+                            label="Status Aset"
+                            :options="$statuses"
+                            :value="$fixedAsset->status_id"
+                            placeholder="Ikuti data aset"
+                            :clearable="true"
+                            search-placeholder="Cari status..."
+                        />
                         @error('status_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
                 </div>

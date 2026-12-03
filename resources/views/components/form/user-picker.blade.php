@@ -13,7 +13,7 @@
         initialId: '{{ (string) old($name, $value) }}',
         initialText: @js(old($name . '_text', $text)),
         placeholder: @js($placeholder),
-        searchUrl: '{{ route('lookup.users') }}'
+        searchUrl: '{{ route('lookup.users', absolute: false) }}'
     })" x-init="initWatchers()" class="relative">
     @if($label)
         <label class="block text-sm font-medium text-gray-700 mb-1">

@@ -172,16 +172,20 @@
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <!-- Status Filter -->
                     <div>
-                        <label for="status" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                        <select name="status" id="status" 
-                                class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                            <option value="all" {{ request('status', 'all') === 'all' ? 'selected' : '' }}>Semua Status</option>
-                            <option value="imported" {{ request('status') === 'imported' ? 'selected' : '' }}>Imported</option>
-                            <option value="updated" {{ request('status') === 'updated' ? 'selected' : '' }}>Updated</option>
-                            <option value="error" {{ request('status') === 'error' ? 'selected' : '' }}>Error</option>
-                            <option value="duplicate" {{ request('status') === 'duplicate' ? 'selected' : '' }}>Duplicate</option>
-                            <option value="valid" {{ request('status') === 'valid' ? 'selected' : '' }}>Valid</option>
-                        </select>
+                        <x-form.search-select
+                            name="status"
+                            label="Status"
+                            :options="[
+                                'all' => 'Semua Status',
+                                'imported' => 'Imported',
+                                'updated' => 'Updated',
+                                'error' => 'Error',
+                                'duplicate' => 'Duplicate',
+                                'valid' => 'Valid',
+                            ]"
+                            :value="request('status', 'all')"
+                            :searchable="false"
+                        />
                     </div>
 
                     <!-- Search -->
@@ -195,13 +199,17 @@
 
                     <!-- Sort -->
                     <div>
-                        <label for="sort_by" class="block text-sm font-medium text-gray-700 mb-1">Urutkan</label>
-                        <select name="sort_by" id="sort_by" 
-                                class="w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                            <option value="row_index" {{ request('sort_by', 'row_index') === 'row_index' ? 'selected' : '' }}>Row Index</option>
-                            <option value="status" {{ request('sort_by') === 'status' ? 'selected' : '' }}>Status</option>
-                            <option value="processed_at" {{ request('sort_by') === 'processed_at' ? 'selected' : '' }}>Processed At</option>
-                        </select>
+                        <x-form.search-select
+                            name="sort_by"
+                            label="Urutkan"
+                            :options="[
+                                'row_index' => 'Row Index',
+                                'status' => 'Status',
+                                'processed_at' => 'Processed At',
+                            ]"
+                            :value="request('sort_by', 'row_index')"
+                            :searchable="false"
+                        />
                         <input type="hidden" name="sort_order" value="{{ request('sort_order', 'asc') }}">
                     </div>
                 </div>

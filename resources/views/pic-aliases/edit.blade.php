@@ -26,12 +26,17 @@
                 @method('PATCH')
 
                 <div>
-                    <label for="status" class="mb-1 block text-sm font-medium text-gray-700">Status</label>
-                    <select name="status" id="status" class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                        <option value="pending" @selected(old('status', $picAlias->status) === 'pending')>Pending — belum diputuskan</option>
-                        <option value="mapped" @selected(old('status', $picAlias->status) === 'mapped')>Mapped — hubungkan ke user</option>
-                        <option value="ignored" @selected(old('status', $picAlias->status) === 'ignored')>Ignored — bukan user / abaikan</option>
-                    </select>
+                    <x-form.search-select
+                        name="status"
+                        label="Status"
+                        :options="[
+                            'pending' => 'Pending — belum diputuskan',
+                            'mapped' => 'Mapped — hubungkan ke user',
+                            'ignored' => 'Ignored — bukan user / abaikan',
+                        ]"
+                        :value="$picAlias->status"
+                        :searchable="false"
+                    />
                     @error('status')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
 

@@ -14,8 +14,8 @@
         initialId: '{{ (string)old($name, $value) }}',
         initialText: `{{ old($name . '_text', $text) }}`,
         placeholder: `{{ $placeholder }}`,
-        searchUrl: '{{ route('masters.lookup.search', ['entity' => $entity]) }}',
-        createUrl: '{{ route('masters.lookup.store', ['entity' => $entity]) }}'
+        searchUrl: '{{ route('masters.lookup.search', ['entity' => $entity], absolute: false) }}',
+        createUrl: '{{ route('masters.lookup.store', ['entity' => $entity], absolute: false) }}'
     })" x-init="initWatchers()" class="relative">
     @if($label)
         <label class="block text-sm font-medium text-gray-700 mb-1">

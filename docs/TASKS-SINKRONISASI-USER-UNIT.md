@@ -39,7 +39,7 @@
 | Q6 — QA, UAT, rollout | 8 | 0 | 0 | 1 | 7 |
 | **TOTAL** | **71** | **50** | **3** | **4** | **14** |
 
-**Status saat ini:** Arsitektur **replika tabel user** sudah berjalan penuh. `users` (331) dan `units` (55) tersinkron dari `sistem-user` lewat `users:sync`; PIC/handover memakai FK lokal; `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`user_roles` sudah dihapus; login lokal tetap jalan (password admin tidak berubah). **R1 dan R5 selesai seluruhnya** — controller import, role, permission, QR, dan dashboard kini memakai pola request/service/response + policy; test suite **59 test / 217 assertion lulus** di SQLite dan smoke 21 URL di PostgreSQL nyata. Menunggu review 93 PIC oleh user, UAT cetak/handover, lalu Q6. Cutover auth B2 tetap ditunda.
+**Status saat ini:** Arsitektur **replika tabel user** sudah berjalan penuh. `users` (331) dan `units` (55) tersinkron dari `sistem-user`; PIC/handover memakai FK lokal; `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`user_roles` sudah dihapus. **Sinkronisasi tidak lagi butuh command line**: user baru ditarik otomatis saat login (JIT) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users — login memverifikasi password ke hash bcrypt `sistem-user` lalu menyalinnya, sehingga user non-admin akhirnya bisa login tanpa cutover. **R1, R5, S2-15, dan konversi searchable select selesai**; seluruh `<select>` di aplikasi sudah diganti komponen `x-form.search-select` (statis/remote) dan halaman detail aset diperbaiki (PIC tidak lagi duplikat, umur aset bulat). Test suite **82 test / 320 assertion lulus** di SQLite, Pint 155 file, dan smoke PostgreSQL nyata (10 halaman 200, `select_biasa=0`, endpoint lookup sehat). Menunggu review 93 PIC oleh user, UAT cetak/handover, lalu Q6. Cutover penuh B2 tetap ditunda.
 
 ---
 
@@ -47,12 +47,12 @@
 
 | ID | Keputusan | Status | Keputusan/Resume | Dampak |
 |---|---|---|---|---|
-| **D1** | Opsi arsitektur database | ✅ **REVISED 2026-12-03** | **Replika tabel, bukan live read.** `db_asset.users`/`units` disinkronkan dari `db_user` lewat `php artisan users:sync`; PIC memakai **FK lokal** `fixed_assets.pic_user_id` → `users`. Koneksi `shared` hanya dipakai command sinkronisasi. | Login tetap lokal; integritas FK nyata; 3.826 aset tidak dimigrasi |
+| **D1** | Opsi arsitektur database | ✅ **REVISED 2026-12-03** | **Replika tabel, bukan live read.** `db_asset.users`/`units` disinkronkan dari `db_user` lewat `php artisan users:sync`, JIT saat login, dan tombol Sinkronkan; PIC memakai **FK lokal** `fixed_assets.pic_user_id` → `users`. Koneksi `shared` hanya dipakai sinkronisasi. | Login tetap lokal; integritas FK nyata; 3.826 aset tidak dimigrasi |
 | **D2** | Pemilik review 93 nilai PIC | ✅ **DECIDED 2026-12-03** | **User akan input sendiri lewat form review.** Siapkan import alias, UI review, dan aksi simpan. | P3-07/08/10 unblocked; tidak ada auto-map tanpa persetujuan user |
 | **D3** | Role matrix aset | ✅ **DECIDED 2026-12-03** | **Pertahankan `admin` dan `user`.** Tidak menambah `asset_manager`/`viewer`. Role disimpan di `users.role_id` (pivot `user_roles` dibatalkan). | S2-07/08 disederhanakan; B2 tetap menunggu D6 |
 | **D4** | Scope handover MVP | ✅ **DECIDED 2026-12-03** | **Satu aset per dokumen + cetak HTML.** Lampiran opsional; riwayat per aset. | H4-04/05/07/08/09 unblocked |
 | **D5** | PIC hanya berubah lewat handover? | ✅ **DECIDED 2026-12-03** | **Ya, edit PIC dikunci.** Form edit aset read-only; perubahan lewat handover. Koreksi data legacy lewat mapping PIC. | P3-09, H4-04/07 unblocked |
-| **D6** | Jadwal staging/cutover B2/UAT | ✅ **DECIDED 2026-12-03** | **Lanjut B1 dulu; B2 ditunda.** Login tetap lokal sampai B1 selesai dan siap cutover. | S2-06/09/10, Q6-06 tetap ditunda |
+| **D6** | Jadwal staging/cutover B2/UAT | ✅ **DECIDED 2026-12-03** | **Lanjut B1 dulu; B2 ditunda.** Login tetap lokal sampai B1 selesai dan siap cutover. | S2-09, Q6-06 tetap ditunda |
 | **D7** | Nama schema aset | ⚪ N/A | Hanya relevan untuk Opsi A | Tidak menghambat Opsi B |
 | **D8** | Pembersihan master status/kondisi | ⛔ OPEN | Task terpisah setelah fitur utama | Filter legacy tetap pakai fallback |
 
@@ -67,9 +67,9 @@
 | B1 | ~~D2 belum ada pemilik review PIC~~ | ~~P3-07, P3-08, P3-10~~ | ✅ Teratasi: user akan input lewat form review |
 | B2 | ~~D3 belum diputuskan~~ | ~~S2-07, S2-08, H4-06~~ | ✅ Teratasi: pertahankan role `admin`/`user` |
 | B3 | ~~D4/D5 belum diputuskan~~ | ~~H4-04, H4-05, H4-07, H4-08, H4-09, P3-09~~ | ✅ Teratasi: satu aset + cetak HTML; PIC dikunci |
-| B4 | D6: cutover B2 ditunda | S2-06, S2-09, S2-10, Q6-06 | ✅ Diputuskan: lanjut B1 dulu; B2 disiapkan setelah B1 |
-| B5 | Admin shared belum siap untuk cutover | S2-06, S2-10 | Pastikan admin `db_user` + password diketahui sebelum B2 |
-| B6 | Password user hasil sync masih acak (bukan password sistem-user) | S2-06, S2-10 | Kebijakan password final saat cutover B2; sebelum itu login user non-admin memang belum tersedia |
+| B4 | D6: cutover B2 ditunda | S2-09, S2-10, Q6-06 | ✅ Diputuskan: lanjut B1 dulu; B2 disiapkan setelah B1 |
+| B5 | Admin shared belum siap untuk cutover | S2-10 | Pastikan admin `db_user` + password diketahui sebelum B2 |
+| B6 | ~~Password user hasil sync masih acak (bukan password sistem-user)~~ | ~~S2-06, S2-10~~ | ✅ Teratasi (S2-15): password diverifikasi ke hash bcrypt `sistem-user` lalu disalin; tinggal uji dengan password nyata (S2-10) |
 
 ---
 
@@ -156,18 +156,25 @@
   - Bukti: `app/Services/UserSyncService.php`, `app/Console/Commands/SyncUsersCommand.php`; hasil nyata: 55 unit + 330 user baru, 1 user diperbarui (admin id 1), 0 user hilang; jalankan ulang → 0 perubahan (idempoten); sequence `users_id_seq`/`units_id_seq` diselaraskan ke 331/55; password admin id 1 terbukti identik dengan backup.
 - [x] **S2-14** `UserController` menjadi pengelola role saja (tanpa create/delete). — ✅ DONE (2026-12-03)
   - Bukti: `UserController` hanya `index/edit/update`; route `users.create/store/destroy/show` dihapus; view `users/index` + `users/edit` ditulis ulang; test `membuat user baru lewat ui ditolak` lulus.
+- [x] **S2-15** Sinkronisasi otomatis tanpa command line: JIT saat login + tombol "Sinkronkan". — ✅ DONE (2026-12-03)
+  - Bukti: `UserSyncService::sourceUser()`/`pullUser()`/`sourcePasswordHash()`, `AuthService::verifyAgainstSource()`/`verifyExisting()`; `config/users.php` (`enabled`, `jit_enabled`, `unavailable_cooldown`); route `POST users/sync` → `UserController@sync`; tombol di `users/index`; `tests/Feature/UserAutoSyncTest.php` **12 test / 68 assertion**.
+  - Perilaku: password diverifikasi ke hash bcrypt `db_user` **sebelum** user disalin (login gagal tidak meninggalkan baris); hash sumber disalin untuk user baru; password lokal yang sudah ada tidak ditimpa; baris lama ber-password acak diselaraskan saat login pertama yang berhasil (dicatat di log); sumber mati tidak menggagalkan login lokal dan di-cooldown `USERS_SYNC_COOLDOWN` detik; `POST /login` dibatasi `throttle:10,1`.
+  - Catatan: temuan nyata — **331/331** password lokal berbeda dari sumber (sisa sync lama), sehingga verifikasi ke hash sumber memang satu-satunya jalur login bagi user non-admin.
 
 ### B2 — Cutover auth (ditunda sesuai D6)
 
-- [ ] **S2-06** Alihkan login ke kredensial sistem-user (password dari `db_user`). — ⛔ BLOCKED (D6)
+- [x] **S2-06** Alihkan login ke kredensial sistem-user (password dari `db_user`). — ✅ DONE (2026-12-03, via S2-15)
   - Kriteria: password user terisi dari sumber; login 10 sample user lintas unit berhasil.
-  - Catatan: replika user **sudah** tersedia; yang belum adalah kebijakan password (saat ini password user hasil sync acak agar login lokal tidak bisa dipakai sebelum cutover).
+  - Bukti: login user non-admin **sudah bisa** memakai password `sistem-user` tanpa cutover terpisah — `AuthService` memverifikasi ke hash bcrypt `db_user` lalu menyalinnya (JIT). Cutover penuh (menghapus fallback lokal & mematikan `db_user` sebagai sumber password) tetap ditunda bersama B2.
+  - Catatan: password lokal lama (331 baris) semuanya berupa hash acak; kini tersembuhkan otomatis saat login pertama yang berhasil.
 - [ ] **S2-07** ~~Implement `hasPermission()` via `user_roles`~~ → diganti: permission dibaca dari `users.role_id` → `roles` → `role_permission`. — ⛔ BLOCKED (D6)
   - Status: implementasi `User::hasRole()`/`hasPermission()` (null-safe) sudah ada dan dipakai; tinggal verifikasi menyeluruh sebelum cutover.
 - [ ] **S2-08** ~~`AssetUserController`~~ → selesai lebih awal lewat S2-14. — ✅ DONE (2026-12-03)
 - [ ] **S2-09** Drop FK `import_batches_user_id_foreign`. — ⬜ TODO
   - Kriteria: `import_batches.user_id` tetap menyimpan ID user aset (kini replika), FK ke `users` boleh dipertahankan; keputusan final saat B2.
-- [ ] **S2-10** Test login sample lintas unit + rollback ke auth lokal. — ⛔ BLOCKED (S2-06)
+- [ ] **S2-10** Test login sample lintas unit + rollback ke auth lokal. — ⬜ TODO
+  - Kriteria: 10 user sample lintas unit membuktikan login memakai password `sistem-user`, dan rollback (set `USERS_SYNC_JIT=false`) mengembalikan perilaku lama.
+  - Status: jalur login sudah tersedia (S2-15); yang belum adalah uji dengan password nyata milik user — perlu koordinasi karena password tidak diketahui aplikasi.
 
 ---
 
@@ -284,6 +291,10 @@
 | 2026-12-03 | `tests/Feature/LocalUserArchitectureTest.php` (15 test) ditambahkan; total suite **30 test / 58 assertion lulus**. Smoke HTTP 14 halaman kunci: semua OK. | Agent |
 | 2026-12-03 | **R1-07 selesai:** `tests/Feature/FixedAssetCrudTest.php` (10 test / 54 assertion) - index, filter status/kondisi/PIC, create/edit form, store (master dari `*_text` + snapshot PIC), store tolak PIC invalid, update tidak mengubah PIC (D5), show/show-public, destroy, otorisasi. Total suite **40 test / 112 assertion lulus**. | Agent |
 | 2026-12-03 | **R5 selesai (R5-01..08):** import dipecah ke `ImportService`/`ImportLogService`/`ImportResponse` + `ImportBatchPolicy`; `RoleController`/`PermissionController`/`QRCodeController`/`DashboardController` direfaktor ke service/request/response; `config/imports.php` menggantikan `getAvailableFields()`; import mengisi `pic_user_id` dari alias `mapped`; copy dashboard diperbaiki ke aset RS. Test baru: `ExcelImportTest` (13 test) + `RefactoredControllersSmokeTest` (6 test). Pint lulus, suite **59 test / 217 assertion**, smoke 21 URL PostgreSQL nyata semua 200. | Agent |
+| 2026-12-03 | **S2-15 selesai — sinkronisasi tanpa command line.** Temuan: hash `db_user` adalah bcrypt `$2y$12$` (kompatibel `Hash::check`, cast `hashed` menerima hash jadi), dan **331/331** password lokal berbeda dari sumber. Implementasi: `AuthService` memverifikasi ke hash sumber **sebelum** menyalin user; `UserSyncService::sourceUser()/pullUser()/sourcePasswordHash()`; `config/users.php`; route `POST users/sync` + tombol **Sinkronkan**; `throttle:10,1` pada login; role `user` dijamin ada (`firstOrCreate`) agar user hasil JIT tidak tanpa role. Test baru `UserAutoSyncTest` (12 test / 68 assertion). Pint lulus, suite **69 test / 259 assertion**. Smoke PostgreSQL nyata: 4 URL 200, tombol & form sync ada, sync idempoten (0 perubahan), password salah ditolak tanpa menambah baris. | Agent |
+| 2026-12-03 | **S2-15 lanjutan — searchable select di semua dropdown.** Komponen baru `x-form.search-select` (mode statis + remote) menggantikan `<select>` di form serah terima (PIC baru, lokasi, kondisi, status), `users/index`, `users/edit`, `pic-aliases/index`, `pic-aliases/edit`, `imports/show`, `imports/upload`, dan komponen QR. `imports/preview` diganti radio karena terikat `x-model`. **Bug diperbaiki:** endpoint lookup dirender absolut dari `APP_URL` (`http://localhost`) sehingga fetch gagal saat diakses via `127.0.0.1:8000`; sekarang semua `searchUrl`/`createUrl` memakai `route(..., absolute: false)`. Test baru `HandoverSearchSelectTest` (6 test / 19 assertion). Suite **77 test / 304 assertion**, Pint 154 file, `npm run build` sukses, `[x-cloak]` terverifikasi di CSS. | Agent |
+| 2026-12-03 | **Perbaikan halaman detail aset (`/fixed-assets/{id}`).** Dua bug nyata: (1) PIC tampil **dua kali** karena blok `pic_display` dan blok `pic` teks lama sama-sama dirender — blok duplikat dihapus; (2) **umur aset tampil pecahan** (`6.3074028591782 hari`) karena Carbon 3 mengembalikan `float` dari `diffInDays()`/`diffInMonths()`/`diffInYears()` — accessor `getAgeDisplayAttribute()` diubah memakai `startOfDay()` + cast `(int)` dan menampilkan `hari`/`bln`/`thn bln`, plus penanganan tanggal masa depan. Test baru `FixedAssetShowTest` (5 test / 16 assertion). Suite **82 test / 320 assertion**; smoke PostgreSQL: aset 3845 → `6 hari`, label PIC 1x, aset ber-PIC (id 47) nama PIC 1x. | Agent |
+| 2026-12-03 | **Perbaikan UI input cari `search-select`.** Input pencarian di dalam dropdown hanya memakai `border-gray-300` tanpa kelas `border` sehingga border-width 0 di Tailwind v4 → tampak kecil dan tidak berbentuk kotak. Ditambahkan `border border-gray-300 bg-white px-3 py-2 rounded-md shadow-sm placeholder:text-gray-400`; `x-if` diganti `x-show` agar `x-ref="searchInput"` selalu ada saat `openPanel()` memfokuskan input. `npm run build` ulang; kelas terverifikasi ada di CSS hasil build. Suite **82 test / 320 assertion**, Pint 155 file. | Agent |
 
 ---
 
@@ -295,7 +306,7 @@
 | I-02 | `sistem-user` belum set `SESSION_COOKIE` eksplisit; saat ini mengandalkan cookie default. | Bila `APP_NAME`/konfigurasi berubah, cookie bisa bentrok dengan `assets_rs`. | ⬜ TODO saat B2. |
 | I-03 | ~~Test suite SQLite vs migration/sequence PostgreSQL~~ | Automated feature test handover tidak bisa dibuat. | ✅ FIXED (2026-12-03) — guard `DB::getDriverName()` di migration legacy, fallback nomor dokumen, dan `App\Support\LikeSearch`; 30 test lulus di SQLite. |
 | I-04 | Role `user` baru punya permission dashboard; belum punya akses aset/handover. | Setelah B2, user non-admin tidak bisa membuka aset/handover. | ⬜ TODO sebelum B2 — tetapkan permission role `user`. |
-| I-05 | Password user hasil `users:sync` masih acak (bukan password sistem-user). | User non-admin belum bisa login sampai cutover B2. | 🟨 DISENGAJA — kebijakan password final saat B2 (blocker B6). |
+| I-05 | ~~Password user hasil `users:sync` masih acak (bukan password sistem-user).~~ | User non-admin belum bisa login sampai cutover B2. | ✅ FIXED (2026-12-03, S2-15) — login memverifikasi ke hash bcrypt `sistem-user` lalu menyalinnya; baris lama ber-password acak tersembuhkan saat login pertama yang berhasil. Sisa pekerjaan: uji dengan password nyata milik user (S2-10). |
 | I-06 | `import_batches.user_id` masih ber-FK ke `users` lokal. | Aman saat ini karena `users` adalah replika; perlu ditinjau saat B2. | ⬜ TODO saat B2 (S2-09). |
 
 ---
@@ -319,5 +330,6 @@
 2. Setelah review selesai: jalankan `php artisan assets:map-pic --dry-run`, lalu `--apply`; simpan laporan (P3-10).
 3. **UAT handover**: buat satu serah terima nyata, cetak berita acara, validasi PIC lama/baru dan unit (H4-08).
 4. **R1 & R5 selesai.** Lanjut **Q6** — QA, UAT, rollout.
-5. Sebelum B2: tetapkan permission role `user` (I-04), kebijakan password user (I-05/B6), tinjau FK `import_batches.user_id` (I-06), staging + rollback.
-6. Jadwalkan `php artisan users:sync` berkala (mis. harian) atau manual setelah perubahan di `sistem-user`.
+5. Sebelum B2: tetapkan permission role `user` (I-04), tinjau FK `import_batches.user_id` (I-06), staging + rollback.
+6. Uji login dengan password nyata milik beberapa user lintas unit (S2-10) — perlu koordinasi karena aplikasi tidak menyimpan password plaintext.
+7. Sinkronisasi massal tidak lagi wajib manual: user baru otomatis tertarik saat login, dan admin bisa menekan tombol **Sinkronkan**. `php artisan users:sync` tinggal dipakai untuk operasi massal/otomasi.

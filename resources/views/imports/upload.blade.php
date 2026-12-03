@@ -50,12 +50,13 @@
                     </div>
 
                     <div class="mb-6">
-                        <label for="entity_type" class="block text-sm font-medium text-gray-700 mb-2">Tipe Entity</label>
-                        <select class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-                                id="entity_type" 
-                                name="entity_type">
-                            <option value="fixed_assets">Fixed Assets</option>
-                        </select>
+                        <x-form.search-select
+                            name="entity_type"
+                            label="Tipe Entity"
+                            :options="['fixed_assets' => 'Fixed Assets']"
+                            :value="'fixed_assets'"
+                            :searchable="false"
+                        />
                     </div>
 
                     <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-lg mb-6">

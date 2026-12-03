@@ -126,27 +126,46 @@ class FixedAsset extends Model
         return $this->picUser?->display_name ?: ($this->pic ?: '-');
     }
 
-    // Accessor for age display
-    public function getAgeDisplayAttribute()
+    /**
+     * Umur aset dalam bentuk teks yang mudah dibaca.
+     *
+     * Catatan: Carbon 3 mengembalikan float dari diffInDays()/diffInMonths()/
+     * diffInYears(), sehingga tanpa pembulatan umur tampil sebagai pecahan
+     * (mis. "6.3074028591782 hari"). Nilai di bawah dibulatkan ke bawah dan
+     * dihitung per hari penuh agar hasilnya bulat dan stabil.
+     */
+    public function getAgeDisplayAttribute(): string
     {
         if (! $this->efektif_mulai) {
             return '-';
         }
 
-        $years = $this->efektif_mulai->diffInYears(now());
+        $mulai = $this->efektif_mulai->copy()->startOfDay();
+        $sekarang = now()->startOfDay();
 
-        if ($years >= 1) {
-            return $years.' thn';
+        // Aset yang efektif mulai di masa depan belum punya umur.
+        if ($mulai->greaterThanOrEqualTo($sekarang)) {
+            return '0 hari';
         }
 
-        $months = $this->efektif_mulai->diffInMonths(now());
-        if ($months >= 1) {
-            return $months.' bln';
+        $hari = (int) $mulai->diffInDays($sekarang);
+
+        if ($hari < 30) {
+            return $hari.' hari';
         }
 
-        $days = $this->efektif_mulai->diffInDays(now());
+        $bulan = (int) $mulai->diffInMonths($sekarang);
 
-        return $days.' hari';
+        if ($bulan < 12) {
+            return $bulan.' bln';
+        }
+
+        $tahun = (int) $mulai->diffInYears($sekarang);
+        $sisaBulan = $bulan % 12;
+
+        return $sisaBulan > 0
+            ? $tahun.' thn '.$sisaBulan.' bln'
+            : $tahun.' thn';
     }
 
     // Scope for active assets

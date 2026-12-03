@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\AuthService;
+use App\Services\UserSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -170,7 +171,8 @@ class UserAutoSyncTest extends TestCase
         ])->assertSessionHasErrors('login');
 
         $this->assertGuest();
-        $this->assertNull(User::find($sourceId));
+        // Tidak ada baris baru yang tersalin: percobaan gagal tidak meninggalkan user.
+        $this->assertSame(0, User::where('username', 'perawat.baru')->count());
     }
 
     public function test_sumber_mati_tidak_menggagalkan_login_user_lokal(): void
@@ -203,7 +205,8 @@ class UserAutoSyncTest extends TestCase
 
     public function test_login_tidak_menimpa_password_lokal_yang_sudah_ada(): void
     {
-        $sourceId = $this->seedSourceUser();
+        // User sumber sengaja memakai ID berbeda dari baris lokal.
+        $this->seedSourceUser(['id' => 999]);
 
         // User sudah ada lokal dengan password berbeda (password lokal menang).
         $lokal = User::create([
@@ -219,15 +222,48 @@ class UserAutoSyncTest extends TestCase
             )->id,
         ]);
 
-        // ID lokal berbeda dari sumber, jadi cari lewat username.
-        $this->assertNotSame($sourceId, $lokal->id);
+        $hashLokal = $lokal->refresh()->password;
 
         $this->post('/login', [
             'login' => 'perawat.baru',
             'password' => 'password-lokal',
         ])->assertRedirect(route('dashboard'));
 
-        $this->assertSame('password-lokal', User::find($lokal->id)->password);
+        $this->assertSame($hashLokal, User::find($lokal->id)->password);
+        $this->assertSame(1, User::where('username', 'perawat.baru')->count());
+        // Baris sumber tidak ikut tersalin karena user sudah ada lokal.
+        $this->assertNull(User::find(999));
+    }
+
+    public function test_password_lokal_yang_tidak_dikenal_diganti_hash_sumber_setelah_login_berhasil(): void
+    {
+        $sourceId = $this->seedSourceUser();
+
+        // Simulasi sisa sinkronisasi lama: baris lokal ada dengan password acak
+        // (hash dari string acak) sehingga tidak ada yang bisa login dengannya.
+        $lokal = User::create([
+            'name' => 'Perawat Baru',
+            'nama_lengkap' => 'Perawat Baru',
+            'nip' => 'NIP-SRC-1',
+            'username' => 'perawat.baru',
+            'email' => 'perawat.baru@sistem-user.test',
+            'password' => str()->random(32),
+            'role_id' => Role::firstOrCreate(
+                ['name' => 'user'],
+                ['display_name' => 'User', 'description' => 'test']
+            )->id,
+        ]);
+
+        $this->assertFalse(Hash::check('rahasia-sistem-user', $lokal->refresh()->password));
+
+        $this->post('/login', [
+            'login' => 'perawat.baru',
+            'password' => 'rahasia-sistem-user',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticated();
+        // Hash sumber disalin, sehingga login berikutnya tidak perlu db_user.
+        $this->assertTrue(Hash::check('rahasia-sistem-user', User::find($lokal->id)->password));
         $this->assertSame(1, User::where('username', 'perawat.baru')->count());
     }
 
@@ -297,5 +333,44 @@ class UserAutoSyncTest extends TestCase
             'login' => $admin->username,
             'password' => 'rahasia123',
         ])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_sumber_mati_hanya_dicoba_sekali_dalam_masa_tenggang(): void
+    {
+        config(['users.unavailable_cooldown' => 300]);
+
+        // Sumber diarahkan ke tempat tak ada.
+        config(['database.connections.shared.database' => '/tidak/ada/db.sqlite']);
+        DB::purge('shared');
+
+        // Percobaan pertama: gagal menghubungi sumber, lalu cooldown dipasang.
+        $this->post('/login', [
+            'login' => 'perawat.baru',
+            'password' => 'apa-saja',
+        ])->assertSessionHasErrors('login');
+
+        $this->assertTrue(Cache::has('users-sync:source-unavailable'));
+        $this->assertFalse(app(UserSyncService::class)->available());
+
+        // Selama cooldown, sumber tidak disentuh lagi.
+        $this->assertNull(app(UserSyncService::class)->sourceUser('perawat.baru'));
+    }
+
+    public function test_login_dibatasi_throttle(): void
+    {
+        $this->seedSourceUser();
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/login', [
+                'login' => 'perawat.baru',
+                'password' => 'password-salah',
+            ])->assertSessionHasErrors('login');
+        }
+
+        // Percobaan ke-11 harus ditolak oleh throttle, bukan oleh validasi.
+        $this->post('/login', [
+            'login' => 'perawat.baru',
+            'password' => 'password-salah',
+        ])->assertStatus(429);
     }
 }

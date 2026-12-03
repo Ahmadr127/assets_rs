@@ -334,18 +334,32 @@
                 
                 <div class="mb-6">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Aksi Import</label>
-                    <select name="action" x-model="action" class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-                        <option value="create">Create - Buat data baru saja ({{ count($validatedData['valid']) }} data, skip {{ count($validatedData['duplicates']) }} duplikat)</option>
-                        <option value="update">Update - Buat data baru + Update duplikat ({{ count($validatedData['valid']) + count($validatedData['duplicates']) }} data total)</option>
-                    </select>
-                    <p class="mt-2 text-sm text-gray-500" x-show="action === 'create'">
-                        <i class="fas fa-info-circle mr-1"></i>
-                        Hanya data valid yang akan diimport. Data duplikat akan di-skip.
-                    </p>
-                    <p class="mt-2 text-sm text-gray-500" x-show="action === 'update'">
-                        <i class="fas fa-info-circle mr-1"></i>
-                        Data valid akan dibuat baru, data duplikat akan di-update dengan data dari Excel.
-                    </p>
+                    <div class="space-y-3">
+                        <div class="space-y-2">
+                            <label class="flex items-start gap-2 rounded-md border border-gray-300 p-3 cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="action" value="create" x-model="action" class="mt-1" required>
+                                <span class="text-sm text-gray-900">
+                                    <span class="font-semibold">Create</span> — Buat data baru saja
+                                    ({{ count($validatedData['valid']) }} data, skip {{ count($validatedData['duplicates']) }} duplikat)
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-2 rounded-md border border-gray-300 p-3 cursor-pointer hover:bg-gray-50">
+                                <input type="radio" name="action" value="update" x-model="action" class="mt-1" required>
+                                <span class="text-sm text-gray-900">
+                                    <span class="font-semibold">Update</span> — Buat data baru + Update duplikat
+                                    ({{ count($validatedData['valid']) + count($validatedData['duplicates']) }} data total)
+                                </span>
+                            </label>
+                        </div>
+                        <p class="text-sm text-gray-500" x-show="action === 'create'">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Hanya data valid yang akan diimport. Data duplikat akan di-skip.
+                        </p>
+                        <p class="text-sm text-gray-500" x-show="action === 'update'">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Data valid akan dibuat baru, data duplikat akan di-update dengan data dari Excel.
+                        </p>
+                    </div>
                 </div>
 
                 <div class="flex justify-between">

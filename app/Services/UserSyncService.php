@@ -62,24 +62,33 @@ class UserSyncService
     }
 
     /**
-     * Tarik satu user dari sistem-user berdasarkan email/username.
-     *
-     * Dipakai login just-in-time. Mengembalikan null bila user tidak ada di
-     * sumber, sinkronisasi dimatikan, atau sumber tidak dapat dihubungi.
-     *
-     * Password lokal yang sudah ada tidak diubah; hash dari sumber hanya
-     * dipakai untuk user yang baru dibuat.
+     * Apakah login boleh menarik user dari sistem-user (just-in-time).
      */
-    public function pullUser(string $login): ?User
+    public function jitEnabled(): bool
     {
-        if (! config('users.jit_enabled', true) || ! $this->available()) {
+        return $this->enabled() && (bool) config('users.jit_enabled', true);
+    }
+
+    /**
+     * Ambil satu baris user dari sistem-user berdasarkan email/username.
+     *
+     * Hanya membaca; tidak menulis apa pun ke tabel lokal. Pemanggil wajib
+     * memverifikasi password lebih dulu sebelum memanggil `pullUser()`, supaya
+     * percobaan login yang gagal tidak meninggalkan baris user baru.
+     *
+     * Mengembalikan null bila user tidak ada di sumber, sinkronisasi dimatikan,
+     * atau sumber tidak dapat dihubungi.
+     */
+    public function sourceUser(string $login): ?object
+    {
+        if (! $this->available()) {
             return null;
         }
 
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
         try {
-            $source = DB::connection('shared')
+            return DB::connection('shared')
                 ->table('users')
                 ->where($field, $login)
                 ->first();
@@ -88,21 +97,52 @@ class UserSyncService
 
             return null;
         }
+    }
 
-        if (! $source) {
-            return null;
-        }
-
-        // Bisa saja user sudah tersalin (mis. login bersamaan); pakai yang ada.
+    /**
+     * Salin satu baris sumber ke tabel lokal (just-in-time).
+     *
+     * Bila user sudah ada (mis. dua login bersamaan), baris lokal dipakai apa
+     * adanya sehingga password lokal tidak pernah ditimpa.
+     */
+    public function pullUser(object $source): ?User
+    {
         $existing = User::find($source->id);
 
         if ($existing) {
             return $existing;
         }
 
-        $this->copyUser($source, password: $source->password);
+        $this->copyUser($source, password: $this->sourcePassword($source));
 
         return User::find($source->id);
+    }
+
+    /**
+     * Hash password user di sistem-user, bila sumber bisa dihubungi.
+     *
+     * Dipakai login untuk memverifikasi user yang baris lokalnya sudah ada
+     * tetapi hash-nya tidak dikenal (mis. sisa sinkronisasi lama yang memakai
+     * password acak).
+     */
+    public function sourcePasswordHash(int $userId): ?string
+    {
+        if (! $this->available()) {
+            return null;
+        }
+
+        try {
+            $hash = DB::connection('shared')
+                ->table('users')
+                ->where('id', $userId)
+                ->value('password');
+        } catch (\Throwable $exception) {
+            $this->markUnavailable($exception);
+
+            return null;
+        }
+
+        return is_string($hash) && $hash !== '' ? $hash : null;
     }
 
     /**
@@ -246,8 +286,23 @@ class UserSyncService
         return User::forceCreate([
             'id' => $source->id,
             'password' => $password ?? str()->random(32),
-            'role_id' => Role::where('name', 'user')->value('id'),
+            'role_id' => $this->defaultRoleId(),
         ] + $this->userPayload($source));
+    }
+
+    /**
+     * Role default untuk user hasil sinkronisasi.
+     *
+     * Role aset hanya dua (`admin`, `user`) dan dikelola di assets_rs. Bila
+     * seeder belum pernah dijalankan, role `user` dibuat di sini agar user baru
+     * tidak tersalin tanpa role sama sekali.
+     */
+    private function defaultRoleId(): ?int
+    {
+        return Role::firstOrCreate(
+            ['name' => 'user'],
+            ['display_name' => 'Pengguna', 'description' => 'Role untuk pengguna umum']
+        )->id;
     }
 
     private function unitChanged(Unit $existing, object $source): bool

@@ -30,16 +30,15 @@
     @endphp
     
     @if($printFormats->count() > 0)
-    <div class="mb-2">
-        <label for="printFormat_{{ $fixedAsset->id }}" class="block text-xs text-gray-700 mb-1">Ukuran Label:</label>
-        <select id="printFormat_{{ $fixedAsset->id }}" 
-                class="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500">
-            @foreach($printFormats as $format)
-                <option value="{{ $format->code }}" {{ $format->is_default ? 'selected' : '' }}>
-                    {{ $format->name }} ({{ $format->width_cm }}×{{ $format->height_cm }} cm)
-                </option>
-            @endforeach
-        </select>
+    <div class="mb-2 text-left">
+        <x-form.search-select
+            name="printFormat_{{ $fixedAsset->id }}"
+            id="printFormat_{{ $fixedAsset->id }}"
+            label="Ukuran Label"
+            :options="$printFormats->mapWithKeys(fn ($format) => [$format->code => $format->name.' ('.$format->width_cm.'x'.$format->height_cm.' cm)'])->all()"
+            :value="$defaultFormat?->code"
+            :searchable="false"
+        />
     </div>
     @endif
     

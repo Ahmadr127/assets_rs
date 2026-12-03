@@ -161,10 +161,6 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div class="flex items-center py-1.5 border-b border-gray-100">
-                        <dt class="text-sm font-medium text-gray-600 w-32 flex-shrink-0">PIC</dt>
-                        <dd class="text-sm text-gray-900">{{ $fixedAsset->pic ?: '-' }}</dd>
-                    </div>
-                    <div class="flex items-center py-1.5 border-b border-gray-100">
                         <dt class="text-sm font-medium text-gray-600 w-32 flex-shrink-0">Cek Fisik</dt>
                         <dd class="text-sm">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
