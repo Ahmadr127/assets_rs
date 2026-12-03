@@ -15,6 +15,9 @@
     'searchUrl' => null,
     'initialText' => null,
     'minChars' => 2,
+    // Ukuran tampilan: 'md' (default) atau 'sm' agar bisa disejajarkan dengan
+    // input teks compact (px-3 py-1.5 text-xs) pada baris filter.
+    'size' => 'md',
 ])
 
 @php
@@ -27,6 +30,24 @@
         ->all();
     $selected = (string) old($name, $value);
     $isRemote = filled($searchUrl);
+    $isSmall = $size === 'sm';
+    $labelClass = $isSmall
+        ? 'block text-xs font-medium text-gray-700 mb-1'
+        : 'block text-sm font-medium text-gray-700 mb-1';
+    $buttonClass = $isSmall
+        ? 'relative w-full bg-white border rounded pl-2 pr-8 py-1.5 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs'
+        : 'relative w-full bg-white border rounded-md pl-3 pr-10 py-2 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm';
+    $chevronClass = $isSmall ? 'h-4 w-4 text-gray-400' : 'h-5 w-5 text-gray-400';
+    $panelClass = $isSmall
+        ? 'absolute z-50 mt-1 w-full bg-white shadow-lg max-h-60 rounded border border-gray-200 py-1 text-xs overflow-auto focus:outline-none'
+        : 'absolute z-50 mt-1 w-full bg-white shadow-lg max-h-64 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 overflow-auto focus:outline-none sm:text-sm';
+    $searchInputClass = $isSmall
+        ? 'block w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs leading-5 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500'
+        : 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm leading-5 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
+    $optionClass = $isSmall
+        ? 'w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none'
+        : 'w-full text-left px-3 py-2 text-sm cursor-pointer focus:outline-none';
+    $statusClass = $isSmall ? 'px-3 py-1.5 text-xs text-gray-500' : 'px-3 py-2 text-sm text-gray-500';
 @endphp
 
 <div x-data="searchSelect({
@@ -43,7 +64,7 @@
     })" x-init="init()" class="relative">
 
     @if($label)
-        <label for="{{ $fieldId }}" class="block text-sm font-medium text-gray-700 mb-1">
+        <label for="{{ $fieldId }}" class="{{ $labelClass }}">
             {{ $label }} @if($required)<span class="text-red-500">*</span>@endif
         </label>
     @endif
@@ -58,12 +79,12 @@
                 @keydown.space.prevent="toggle()"
                 @keydown.arrow-down.prevent="openAndFocus()"
                 @keydown.escape="close()"
-                class="relative w-full bg-white border rounded-md pl-3 pr-10 py-2 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm @error($name) border-red-300 @else border-gray-300 @enderror">
+                class="{{ $buttonClass }} @error($name) border-red-300 @else border-gray-300 @enderror">
 
             <span class="block truncate" x-text="displayText" :class="{ 'text-gray-400': !selectedValue }"></span>
 
             <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-                <svg class="h-5 w-5 text-gray-400 transition-transform duration-200"
+                <svg class="{{ $chevronClass }} transition-transform duration-200"
                      :class="{ 'rotate-180': open }"
                      xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
@@ -89,7 +110,7 @@
              x-transition:leave="transition ease-in duration-75"
              x-transition:leave-start="transform opacity-100 scale-100"
              x-transition:leave-end="transform opacity-0 scale-95"
-             class="absolute z-50 mt-1 w-full bg-white shadow-lg max-h-64 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 overflow-auto focus:outline-none sm:text-sm">
+             class="{{ $panelClass }}">
 
             {{-- Input pencarian. Memakai x-show (bukan x-if) agar x-ref selalu
                  tersedia saat openPanel() mencoba memfokuskan input. --}}
@@ -105,12 +126,12 @@
                        @keydown.escape="close()"
                        :placeholder="searchPlaceholder"
                        autocomplete="off"
-                       class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm leading-5 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                       class="{{ $searchInputClass }}">
             </div>
 
             <ul class="py-1">
                 <template x-if="loading">
-                    <li class="px-3 py-2 text-sm text-gray-500">Memuat...</li>
+                    <li class="{{ $statusClass }}">Memuat...</li>
                 </template>
 
                 <template x-if="!loading">
@@ -124,7 +145,7 @@
                                         'bg-indigo-50 text-gray-900': activeIndex === index && selectedValue !== option.value,
                                         'text-gray-900 hover:bg-gray-100': activeIndex !== index && selectedValue !== option.value
                                     }"
-                                    class="w-full text-left px-3 py-2 text-sm cursor-pointer focus:outline-none">
+                                    class="{{ $optionClass }}">
                                 <span x-text="option.label"></span>
                             </button>
                         </li>
@@ -132,7 +153,7 @@
                 </template>
 
                 <template x-if="!loading && visibleOptions.length === 0">
-                    <li class="px-3 py-2 text-sm text-gray-500">
+                    <li class="{{ $statusClass }}">
                         <span x-show="isRemote() && searchQuery.trim().length < minChars"
                               x-text="'Ketik minimal ' + minChars + ' karakter untuk mencari.'"></span>
                         <span x-show="!isRemote() || searchQuery.trim().length >= minChars">Tidak ada hasil ditemukan</span>

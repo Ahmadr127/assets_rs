@@ -36,8 +36,8 @@
 | P3 — PIC linkage & mapping | 12 | 9 | 1 | 0 | 2 |
 | H4 — Serah terima aset | 9 | 7 | 1 | 0 | 1 |
 | R5 — Import & sisa controller | 8 | 8 | 0 | 0 | 0 |
-| Q6 — QA, UAT, rollout | 8 | 0 | 0 | 1 | 7 |
-| **TOTAL** | **72** | **51** | **3** | **4** | **14** |
+| Q6 — QA, UAT, rollout | 9 | 1 | 0 | 1 | 7 |
+| **TOTAL** | **73** | **52** | **3** | **4** | **14** |
 
 **Status saat ini:** Arsitektur **replika tabel user** sudah berjalan penuh. `users` (331) dan `units` (55) tersinkron dari `sistem-user`; PIC/handover memakai FK lokal; `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`user_roles` sudah dihapus. **Sinkronisasi tidak lagi butuh command line**: user baru ditarik otomatis saat login (JIT) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users — login memverifikasi password ke hash bcrypt `sistem-user` lalu menyalinnya, sehingga user non-admin akhirnya bisa login tanpa cutover. **Permission fitur dipisah dari `manage_fixed_assets`**: Mapping PIC kini memakai `manage_pic_mapping`/`menu_pic_mapping` dan serah terima memakai `manage_asset_handovers`/`menu_asset_handovers` (migration `000008`, admin 19 → 23 permission, role `user` tidak diubah). **R1, R5, S2-15, konversi searchable select, penyederhanaan pencarian `/fixed-assets`, dan pemisahan permission selesai**; seluruh `<select>` di aplikasi sudah diganti komponen `x-form.search-select` (statis/remote), halaman detail aset diperbaiki (PIC tidak lagi duplikat, umur aset bulat), dan pencarian daftar aset kini satu input teks bebas (`q`) untuk nama/lokasi/PIC/asset number. Test suite **100 test / 395 assertion lulus** di SQLite, Pint 158 file, dan smoke PostgreSQL nyata. Menunggu review 93 PIC oleh user, UAT cetak/handover, lalu Q6. Cutover penuh B2 tetap ditunda.
 
@@ -262,6 +262,13 @@
 - [ ] **Q6-06** Deploy + monitoring 1×24 jam. — ⛔ BLOCKED (D6)
 - [ ] **Q6-07** Verifikasi rollback di staging. — ⬜ TODO
 - [ ] **Q6-08** Update plan/task board + laporan go-live. — ⬜ TODO
+- [x] **Q6-09** API JSON read/write: aset, detail aset, serah terima, user & unit. — ✅ DONE (2026-12-03)
+  - Sanctum token (`POST /api/login`), 14 endpoint di `routes/api.php`, middleware `api.permission` (JSON 401/403, tanpa redirect login).
+  - Resource baru: `FixedAssetResource`, `AssetHandoverResource`, `UserResource`, `ApiResponse`.
+  - `AuthService::verify()` diekstrak dari `attempt()` agar login web & API memakai aturan verifikasi yang sama.
+  - Permission memakai permission web yang sudah ada (tanpa permission baru).
+  - Bukti: `tests/Feature/ApiTest.php` (14 test / 107 assertion); suite total **114 test / 502 assertion lulus**; Pint PASS 171 file; uji langsung ke data nyata (3.826 aset, 331 user) termasuk POST serah terima lalu dibersihkan kembali.
+  - Dokumentasi: `docs/API.md`.
 
 ---
 
@@ -269,8 +276,7 @@
 
 | Tanggal | Update | Oleh |
 |---|---|---|
-| 2026-12-03 | Analisa selesai. Plan, task board, template PIC, dan baseline dibuat. | Agent |
-| 2026-12-03 | **D1 diputuskan: Opsi B — dual connection.** Desain teknis `DESIGN-OPSI-B.md` dibuat; plan diperbarui. | Agent |
+| 2026-12-03 | Analisa selesai. Plan, task board, template PIC, dan baseline dibuat. | Agent || 2026-12-03 | **D1 diputuskan: Opsi B — dual connection.** Desain teknis `DESIGN-OPSI-B.md` dibuat; plan diperbarui. | Agent |
 | 2026-12-03 | Backup `db_asset` + `db_user` selesai; baseline row count dicatat. Belum ada perubahan kode/DDL. | Agent |
 | 2026-12-03 | Koneksi `shared` + `SharedUser`/`SharedUnit` tervalidasi (331 user, 55 unit). | Agent |
 | 2026-12-03 | Migration `pic_user_id` + relasi/accessor `FixedAsset` selesai; 0 data diubah. | Agent |
@@ -300,6 +306,7 @@
 | 2026-12-03 | **Perbaikan UI input cari `search-select`.** Input pencarian di dalam dropdown hanya memakai `border-gray-300` tanpa kelas `border` sehingga border-width 0 di Tailwind v4 → tampak kecil dan tidak berbentuk kotak. Ditambahkan `border border-gray-300 bg-white px-3 py-2 rounded-md shadow-sm placeholder:text-gray-400`; `x-if` diganti `x-show` agar `x-ref="searchInput"` selalu ada saat `openPanel()` memfokuskan input. `npm run build` ulang; kelas terverifikasi ada di CSS hasil build. Suite **82 test / 320 assertion**, Pint 155 file. | Agent |
 | 2026-12-03 | **Pencarian `/fixed-assets` disederhanakan jadi satu input teks.** Empat dropdown per-kolom (nama asset, kode, asset number, lokasi) + dropdown PIC dihapus, diganti satu input `q` biasa. `FixedAssetService::applySearch()` mencari ke `nama_fixed_asset`, `kode`, `kode_manual`, `asset_number`, kolom legacy `pic`/`lokasi`, relasi `location.name`, dan `picUser` (`nama_lengkap`/`name`/`username`/`nip`) memakai `LikeSearch` (portabel PostgreSQL/SQLite). Alasan: opsi dropdown lama memuat 1.738 nama, 3.826 kode, 3.819 asset number — terlalu besar untuk dirender. `filterOptions()` menyusut dari 7 menjadi 3 query (tipe/status/kondisi). Filter kategorikal (tipe, status, kondisi, status PIC) tetap. Test baru `FixedAssetSearchTest` (11 test / 38 assertion). Suite **93 test / 358 assertion**, Pint 156 file, `npm run build` sukses. Smoke PostgreSQL: "KIEV METAL CABINET"→11, "FAPUK/1655"→1, "03257"→62, "ICU"→67, "dieni"→1, tanpa q→3.826, tanpa hasil→0. | Agent |
 | 2026-12-03 | **D9 — permission Mapping PIC & Serah Terima dipisah dari `manage_fixed_assets`.** Migration `2026_12_03_000008_add_pic_mapping_and_handover_permissions.php` (idempoten) menambah `manage_pic_mapping`, `menu_pic_mapping`, `manage_asset_handovers`, `menu_asset_handovers`; grant hanya ke role `admin` (19 → 23 permission), role `user` tidak diubah. `routes/web.php` dipecah menjadi 3 middleware group: `permission:manage_fixed_assets` (aset, import, master, lookup), `permission:manage_pic_mapping` (4 route `pic-aliases.*`), `permission:manage_asset_handovers` (6 route handover). Sidebar: menu Mapping PIC kini dijaga `menu_pic_mapping`; tombol/riwayat serah terima di `fixed-assets/show`, `fixed-assets/edit` dijaga `menu_asset_handovers`. Seeder `RolePermissionSeeder`/`MenuPermissionSeeder` ikut memuat permission baru untuk instalasi bersih. Test baru `FeaturePermissionGuardTest` (7 test / 37 assertion) membuktikan route terdaftar di middleware yang benar, `manage_fixed_assets` saja → 403, dan menu tersembunyi/muncul sesuai permission. Suite **100 test / 395 assertion**, Pint 158 file, `npm run build` sukses. | Agent |
+| 2026-12-03 | **Q6-09 — API JSON (Sanctum) untuk aset, serah terima, dan user.** `laravel/sanctum` dipasang + migration `personal_access_tokens`. `routes/api.php` (14 endpoint) didaftarkan lewat `bootstrap/app.php`; middleware baru `api.permission` membalas JSON 401/403 (tidak redirect ke login). Endpoint aset memakai ulang `FixedAssetService` sehingga filter/urutan identik dengan `/fixed-assets`; POST serah terima memakai `AssetHandoverService` sehingga pemindahan PIC tetap satu transaksi. `AuthService::verify()` diekstrak dari `attempt()` agar login web dan `POST /api/login` memakai aturan verifikasi yang sama (termasuk JIT sync). Dokumentasi `docs/API.md`. Test `ApiTest` (14 test / 107 assertion); suite **114 test / 502 assertion**, Pint 171 file. Uji langsung ke data nyata: 3.826 aset, 331 user, POST serah terima `BAST/2026/0002` lalu data uji dihapus kembali. | Agent |
 
 ---
 

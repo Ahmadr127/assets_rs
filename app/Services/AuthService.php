@@ -33,6 +33,25 @@ class AuthService
      */
     public function attempt(array $credentials, bool $remember = false): User
     {
+        $user = $this->verify($credentials);
+
+        Auth::login($user, $remember);
+
+        return $user;
+    }
+
+    /**
+     * Verifikasi kredensial tanpa membuat sesi.
+     *
+     * Dipakai login web (lalu `Auth::login`) dan login API (lalu buat token
+     * Sanctum), sehingga aturan verifikasi hanya ada di satu tempat.
+     *
+     * @param  array{login:string, password:string}  $credentials
+     *
+     * @throws ValidationException
+     */
+    public function verify(array $credentials): User
+    {
         $login = trim($credentials['login']);
         $password = $credentials['password'];
 
@@ -56,8 +75,6 @@ class AuthService
         if (Hash::needsRehash($user->password)) {
             $user->forceFill(['password' => Hash::make($password)])->saveQuietly();
         }
-
-        Auth::login($user, $remember);
 
         return $user;
     }

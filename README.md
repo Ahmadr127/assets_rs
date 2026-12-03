@@ -348,7 +348,10 @@ app/
 ├── Console/Commands/     users:sync, assets:map-pic, assets:import-pic-aliases
 ├── Http/
 │   ├── Controllers/      controller tipis (menerjemahkan request → service)
+│   │   └── Api/          endpoint JSON (aset, serah terima, user, auth token)
+│   ├── Middleware/       CheckPermission (web), CheckApiPermission (JSON)
 │   ├── Requests/         validasi & otorisasi form
+│   ├── Resources/        bentuk JSON untuk API
 │   └── Responses/        penyusunan view/redirect/json
 ├── Models/               FixedAsset, User (replika), Unit, AssetHandover, PicAlias, ...
 ├── Policies/             otorisasi kepemilikan batch import
@@ -360,6 +363,7 @@ database/seeders/         role, permission, menu, format cetak, admin
 docs/                     desain teknis, rencana, task board, template CSV
 resources/views/          Blade + Tailwind
 routes/web.php            seluruh route web
+routes/api.php            seluruh route API (Bearer token Sanctum)
 ```
 
 ---
@@ -368,6 +372,7 @@ routes/web.php            seluruh route web
 
 | Dokumen | Isi |
 |---|---|
+| `docs/API.md` | Referensi API JSON (autentikasi token, aset, serah terima, user) |
 | `docs/DESIGN-OPSI-B.md` | Desain teknis arsitektur replika user/unit |
 | `docs/PLAN-SINKRONISASI-USER-UNIT.md` | Rencana lengkap & analisis |
 | `docs/TASKS-SINKRONISASI-USER-UNIT.md` | Task board, decision log, daftar issue |

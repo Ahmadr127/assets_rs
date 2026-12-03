@@ -1,0 +1,452 @@
+# API Assets RS
+
+API JSON untuk integrasi aset, serah terima, dan user. Autentikasi memakai
+**Bearer token Sanctum**. Semua endpoint berada di prefix `/api`.
+
+- Base URL lokal: `http://127.0.0.1:8000/api`
+- Header wajib: `Accept: application/json`
+- Header terautentikasi: `Authorization: Bearer <token>`
+
+Permission yang dipakai **sama dengan permission web**, jadi satu role berlaku
+untuk UI maupun API.
+
+---
+
+## 1. Format Response
+
+Sukses:
+
+```json
+{
+  "success": true,
+  "message": "Daftar aset",
+  "data": [ ... ],
+  "meta": {
+    "current_page": 1,
+    "per_page": 15,
+    "total": 3826,
+    "last_page": 256,
+    "from": 1,
+    "to": 15
+  }
+}
+```
+
+`meta` hanya muncul pada endpoint berpaginasi.
+
+Gagal:
+
+```json
+{
+  "success": false,
+  "message": "Anda tidak memiliki izin: manage_users."
+}
+```
+
+Validasi gagal (HTTP 422):
+
+```json
+{
+  "success": false,
+  "message": "The given data was invalid.",
+  "errors": {
+    "to_user_id": ["The to user id field is required."]
+  }
+}
+```
+
+Kode status yang dipakai: `200` OK, `201` dibuat, `401` belum login/token
+dicabut, `403` tidak punya permission, `404` data tidak ditemukan,
+`422` validasi gagal, `429` terlalu banyak percobaan login.
+
+---
+
+## 2. Autentikasi
+
+### POST /api/login
+
+Body:
+
+| Field | Wajib | Keterangan |
+|---|---|---|
+| `login` | ya | username **atau** email |
+| `password` | ya | password |
+| `device_name` | tidak | nama token, default `api` |
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"login":"admin","password":"rahasia","device_name":"mobile"}'
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Login berhasil",
+  "data": {
+    "token": "1|xxxxxxxxxxxxxxxxxxxxxxxx",
+    "token_type": "Bearer",
+    "user": {
+      "id": 1,
+      "nama_lengkap": "Administrator",
+      "nip": "20120001",
+      "username": "admin",
+      "email": "administrator@rsazra.co.id",
+      "unit_id": 1,
+      "unit": "Administrator",
+      "kode_unit": "UNIT001",
+      "role": "Administrator"
+    }
+  }
+}
+```
+
+Login dibatasi 10 percobaan per menit. Verifikasi kredensial memakai jalur yang
+sama dengan login web, termasuk just-in-time sync dari `sistem-user`.
+
+### GET /api/me
+
+Profil pemilik token.
+
+### POST /api/logout
+
+Mencabut **token yang dipakai pada permintaan itu saja**. Token lain (mis.
+perangkat lain) tetap aktif.
+
+---
+
+## 3. Aset
+
+Permission: `manage_fixed_assets`.
+
+### GET /api/assets
+
+Daftar aset berpaginasi. Urutan dan filter identik dengan halaman
+`/fixed-assets` karena memakai `FixedAssetService` yang sama.
+
+Query parameter:
+
+| Parameter | Keterangan |
+|---|---|
+| `q` | pencarian teks bebas: nama aset, kode, kode manual, asset number, lokasi, PIC |
+| `asset_type_id` | filter tipe |
+| `status_id` | filter status |
+| `condition_id` | filter kondisi |
+| `pic_status` | `linked` (sudah terhubung user) atau `unlinked` (masih teks) |
+| `date_from`, `date_to` | rentang `efektif_mulai` (`YYYY-MM-DD`) |
+| `per_page` | 1–100, default 15 |
+| `page` | halaman |
+
+```bash
+curl "http://127.0.0.1:8000/api/assets?q=monitor&per_page=10" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Satu item berisi kolom tabel index:
+
+```json
+{
+  "no": 1,
+  "id": 3845,
+  "kode": "FAPUK/",
+  "kode_manual": "FAPUK/1655",
+  "nama_asset": "KIEV METAL CABINET SLIDE DOOR LIGHT BROWN",
+  "tipe": "F/A PERALATAN UMUM DAN KANTOR",
+  "lokasi": "Gudang Logistik",
+  "status": "Aktif",
+  "kondisi": "Baik",
+  "pic": "ADE FIRMANSYAH",
+  "nilai_awal": 1699000,
+  "efektif_mulai": "2026-11-27",
+  "taksiran_umur": 4,
+  "asset_number": "FAPUK/1655/03257/PO/LOG/11/2026",
+  "pic_user_id": 19,
+  "umur": "6 hari",
+  "status_id": 1,
+  "condition_id": 1,
+  "location_id": 4,
+  "asset_type_id": 5
+}
+```
+
+Catatan field:
+
+- `no` = nomor urut global (lanjut antar halaman). `null` pada detail.
+- `nilai_awal` dikirim sebagai angka (bukan string terformat) agar bisa
+  dihitung langsung. Format rupiah dilakukan di sisi konsumen.
+- `pic` memakai `pic_user` bila terhubung, fallback ke teks PIC lama, lalu `-`.
+- `tipe`/`lokasi`/`status`/`kondisi` memakai nama master; bila FK masih kosong
+  dipakai teks legacy (data lama yang belum dinormalisasi).
+- `status_id`/`condition_id`/`location_id` bisa `null` walau `status`/`kondisi`
+  terisi — ini kondisi data lama, bukan bug.
+
+### GET /api/assets/{id}
+
+Detail satu aset: seluruh field daftar ditambah `deskripsi`, `vendor`, `brand`,
+`serial_number`, `po`, `harus_dicek_fisik`, `pic_user`, dan `handover_terakhir`.
+
+```json
+{
+  "success": true,
+  "message": "Detail aset",
+  "data": {
+    "id": 3845,
+    "nama_asset": "KIEV METAL CABINET SLIDE DOOR LIGHT BROWN",
+    "pic_user": {
+      "id": 19,
+      "nama_lengkap": "ADE FIRMANSYAH",
+      "nip": "20121789",
+      "unit": "Gizi"
+    },
+    "handover_terakhir": {
+      "id": 9,
+      "document_number": "BAST/2026/0001",
+      "handover_date": "2026-12-01",
+      "from_pic_name": null,
+      "to_pic_name": "ADE FIRMANSYAH"
+    }
+  }
+}
+```
+
+---
+
+## 4. Serah Terima
+
+Permission: `manage_asset_handovers`.
+
+### GET /api/handovers
+
+Daftar seluruh dokumen serah terima, terbaru dulu.
+
+| Parameter | Keterangan |
+|---|---|
+| `asset_id` | hanya untuk satu aset |
+| `user_id` | dokumen yang melibatkan user tsb (sebagai `from` atau `to`) |
+| `status` | `draft`, `completed`, `cancelled` |
+| `date_from`, `date_to` | rentang `handover_date` |
+| `q` | cari nomor dokumen / nama PIC lama / nama PIC baru |
+| `per_page`, `page` | paginasi |
+
+### GET /api/assets/{id}/handovers
+
+Riwayat serah terima satu aset. Response memuat ringkasan aset (termasuk PIC
+saat ini) dan daftar dokumennya:
+
+```json
+{
+  "success": true,
+  "data": {
+    "asset": {
+      "id": 3845,
+      "kode": "FAPUK/",
+      "nama_asset": "KIEV METAL CABINET SLIDE DOOR LIGHT BROWN",
+      "pic": "ADE FIRMANSYAH",
+      "pic_user_id": 19
+    },
+    "handovers": [ ... ]
+  },
+  "meta": { "current_page": 1, "total": 1, "...": "..." }
+}
+```
+
+### GET /api/handovers/{id}
+
+Detail satu dokumen.
+
+### POST /api/assets/{id}/handovers
+
+Membuat serah terima **dan** memindahkan PIC aset dalam satu transaksi.
+
+Body (`application/json`):
+
+| Field | Wajib | Keterangan |
+|---|---|---|
+| `to_user_id` | ya | id user penerima (dari `GET /api/users`) |
+| `handover_date` | ya | `YYYY-MM-DD` |
+| `location_id` | tidak | lokasi baru aset |
+| `condition_id` | tidak | kondisi baru aset |
+| `status_id` | tidak | status baru aset |
+| `notes` | tidak | maks 2000 karakter |
+| `attachment` | tidak | file `pdf/jpg/jpeg/png`, maks 5 MB (`multipart/form-data`) |
+
+```bash
+curl -X POST "http://127.0.0.1:8000/api/assets/3845/handovers" \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"to_user_id":19,"handover_date":"2026-12-03","notes":"Serah terima unit"}'
+```
+
+Response `201`:
+
+```json
+{
+  "success": true,
+  "message": "Serah terima BAST/2026/0002 berhasil dibuat",
+  "data": {
+    "id": 10,
+    "document_number": "BAST/2026/0002",
+    "handover_date": "2026-12-03",
+    "status": "completed",
+    "fixed_asset_id": 3845,
+    "asset": { "id": 3845, "kode": "FAPUK/", "nama_asset": "..." },
+    "from": { "user_id": null, "nama": null, "unit_id": null, "unit": null },
+    "to": { "user_id": 19, "nama": "ADE FIRMANSYAH", "unit_id": 3, "unit": "Gizi" },
+    "notes": "Serah terima unit",
+    "has_attachment": false,
+    "attachment_url": null,
+    "created_by": 1,
+    "created_at": "2026-12-03T08:50:04+00:00"
+  }
+}
+```
+
+Aturan yang ditegakkan service (response `422` bila dilanggar):
+
+- `to_user_id` harus ada di tabel user aset (replika sistem-user).
+- PIC baru tidak boleh sama dengan PIC lama.
+- Nomor dokumen dibuat otomatis dengan format `BAST/{tahun}/{urut:4}`.
+- Aset hanya berubah PIC lewat serah terima — tidak ada endpoint lain yang
+  mengubah `pic_user_id`.
+
+### GET /api/handovers/{id}/attachment
+
+Mengunduh lampiran. `404` bila tidak ada lampiran. Memerlukan token; file
+disimpan di disk privat (`storage/app/local/handovers`).
+
+### GET /api/handover-options
+
+Master data untuk form serah terima:
+
+```json
+{
+  "success": true,
+  "data": {
+    "locations": [{ "id": 4, "name": "Gudang Logistik" }],
+    "conditions": [{ "id": 1, "name": "Baik" }],
+    "statuses": [{ "id": 1, "name": "Aktif" }]
+  }
+}
+```
+
+---
+
+## 5. User & Unit
+
+Permission: `manage_users`.
+
+### GET /api/users
+
+Daftar user aset (replika) untuk memilih PIC baru.
+
+| Parameter | Keterangan |
+|---|---|
+| `q` | cari nama, NIP, username, atau email |
+| `unit_id` | filter unit |
+| `role_id` | filter role |
+| `per_page` (1–100, default 20), `page` | paginasi |
+
+```json
+{
+  "id": 19,
+  "nama_lengkap": "ADE FIRMANSYAH",
+  "nip": "20121789",
+  "username": "ade.firmansyah",
+  "email": "ade.firmansyah@rsazra.co.id",
+  "unit_id": 3,
+  "unit": "Gizi",
+  "kode_unit": "UNIT003",
+  "role": "Pengguna"
+}
+```
+
+Password dan `remember_token` tidak pernah dikirim (ada di `$hidden` model).
+
+### GET /api/users/{id}
+
+Detail user + `jumlah_aset_dikelola`.
+
+### GET /api/units
+
+Seluruh unit untuk filter/pilihan.
+
+---
+
+## 6. Ringkasan Endpoint
+
+| Method | Endpoint | Permission |
+|---|---|---|
+| POST | `/api/login` | — (throttle 10/menit) |
+| GET | `/api/me` | token valid |
+| POST | `/api/logout` | token valid |
+| GET | `/api/assets` | `manage_fixed_assets` |
+| GET | `/api/assets/{id}` | `manage_fixed_assets` |
+| GET | `/api/handover-options` | `manage_fixed_assets` |
+| GET | `/api/handovers` | `manage_asset_handovers` |
+| GET | `/api/handovers/{id}` | `manage_asset_handovers` |
+| GET | `/api/handovers/{id}/attachment` | `manage_asset_handovers` |
+| GET | `/api/assets/{id}/handovers` | `manage_asset_handovers` |
+| POST | `/api/assets/{id}/handovers` | `manage_asset_handovers` |
+| GET | `/api/users` | `manage_users` |
+| GET | `/api/users/{id}` | `manage_users` |
+| GET | `/api/units` | `manage_users` |
+
+---
+
+## 7. Contoh Alur Lengkap
+
+```bash
+BASE=http://127.0.0.1:8000/api
+
+# 1. Login, ambil token
+TOKEN=$(curl -s -X POST $BASE/login \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -d '{"login":"admin","password":"rahasia"}' | jq -r '.data.token')
+
+# 2. Cari aset
+curl -s "$BASE/assets?q=monitor" -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN" | jq '.data[0]'
+
+# 3. Cari calon PIC
+curl -s "$BASE/users?q=ade" -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN" | jq '.data[0].id'
+
+# 4. Buat serah terima
+curl -s -X POST "$BASE/assets/3845/handovers" \
+  -H "Accept: application/json" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"to_user_id":19,"handover_date":"2026-12-03"}' | jq '.data.document_number'
+
+# 5. Riwayat aset
+curl -s "$BASE/assets/3845/handovers" -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN" | jq '.data.handovers'
+
+# 6. Logout
+curl -s -X POST "$BASE/logout" -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+---
+
+## 8. Catatan Teknis
+
+- **Setup pertama kali:** `php artisan migrate` (membuat tabel
+  `personal_access_tokens`).
+- **Membuat token tanpa login** (mis. untuk integrasi server-ke-server):
+  ```php
+  $token = App\Models\User::find(1)->createToken('integrasi')->plainTextToken;
+  ```
+  Simpan token di tempat aman; nilai mentah hanya muncul sekali.
+- **Mencabut semua token user:** `$user->tokens()->delete();`
+- **Token tidak kedaluwarsa** secara default. Untuk menambahkan masa berlaku,
+  set `expiration` di `config/sanctum.php` (menit).
+- **Permission gagal** → `403` dengan pesan nama permission, bukan redirect ke
+  login (middleware `api.permission`).
+- **Belum ada rate limit khusus** untuk endpoint data; bila perlu, tambahkan
+  `throttle:60,1` pada grup route di `routes/api.php`.
+- Test kontrak API: `php artisan test --filter=ApiTest` (14 test).
