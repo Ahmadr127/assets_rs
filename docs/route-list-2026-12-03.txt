@@ -1,0 +1,107 @@
+﻿
+  GET|HEAD        / .................................................................................................. 
+  GET|HEAD        asset/{fixedAsset} ............................. asset.public.show ΓÇ║ FixedAssetController@showPublic
+  GET|HEAD        dashboard .................................................... dashboard ΓÇ║ DashboardController@index
+  GET|HEAD        fixed-assets ....................................... fixed-assets.index ΓÇ║ FixedAssetController@index
+  POST            fixed-assets ....................................... fixed-assets.store ΓÇ║ FixedAssetController@store
+  GET|HEAD        fixed-assets/create .............................. fixed-assets.create ΓÇ║ FixedAssetController@create
+  GET|HEAD        fixed-assets/{fixedAsset}/handovers ... fixed-assets.handovers.index ΓÇ║ AssetHandoverController@index
+  POST            fixed-assets/{fixedAsset}/handovers ... fixed-assets.handovers.store ΓÇ║ AssetHandoverController@store
+  GET|HEAD        fixed-assets/{fixedAsset}/handovers/create fixed-assets.handovers.create ΓÇ║ AssetHandoverController@ΓÇª
+  GET|HEAD        fixed-assets/{fixed_asset} ........................... fixed-assets.show ΓÇ║ FixedAssetController@show
+  PUT|PATCH       fixed-assets/{fixed_asset} ....................... fixed-assets.update ΓÇ║ FixedAssetController@update
+  DELETE          fixed-assets/{fixed_asset} ..................... fixed-assets.destroy ΓÇ║ FixedAssetController@destroy
+  GET|HEAD        fixed-assets/{fixed_asset}/edit ...................... fixed-assets.edit ΓÇ║ FixedAssetController@edit
+  GET|HEAD        handovers/{handover} ................................. handovers.show ΓÇ║ AssetHandoverController@show
+  GET|HEAD        handovers/{handover}/attachment .......... handovers.attachment ΓÇ║ AssetHandoverController@attachment
+  GET|HEAD        handovers/{handover}/print ......................... handovers.print ΓÇ║ AssetHandoverController@print
+  GET|HEAD        imports ................................................ imports.index ΓÇ║ ExcelImportController@index
+  GET|HEAD        imports/create ....................................... imports.create ΓÇ║ ExcelImportController@create
+  POST            imports/upload .............................. imports.upload ΓÇ║ ExcelImportController@uploadAndDetect
+  GET|HEAD        imports/{batch} .......................................... imports.show ΓÇ║ ExcelImportController@show
+  DELETE          imports/{batch} .................................... imports.destroy ΓÇ║ ExcelImportController@destroy
+  POST            imports/{batch}/cancel ............................... imports.cancel ΓÇ║ ExcelImportController@cancel
+  POST            imports/{batch}/configure-mapping imports.configure-mapping ΓÇ║ ExcelImportController@configureMapping
+  GET|HEAD        imports/{batch}/download-filtered imports.download-filtered ΓÇ║ ExcelImportController@downloadFiltereΓÇª
+  GET|HEAD        imports/{batch}/mapping ........................ imports.mapping ΓÇ║ ExcelImportController@showMapping
+  GET|HEAD        imports/{batch}/preview ............................ imports.preview ΓÇ║ ExcelImportController@preview
+  POST            imports/{batch}/process ...................... imports.process ΓÇ║ ExcelImportController@processImport
+  GET|HEAD        imports/{batch}/progress ......................... imports.progress ΓÇ║ ExcelImportController@progress
+  GET|HEAD        imports/{batch}/progress-data ............ imports.progress-data ΓÇ║ ExcelImportController@getProgress
+  POST            imports/{batch}/retry .................................. imports.retry ΓÇ║ ExcelImportController@retry
+  GET|HEAD        login ............................................................. login ΓÇ║ AuthController@showLogin
+  POST            login ......................................................................... AuthController@login
+  POST            logout .............................................................. logout ΓÇ║ AuthController@logout
+  GET|HEAD        lookup/users ................................................... lookup.users ΓÇ║ UserLookupController
+  GET|HEAD        masters/brands ................................ masters.brands.index ΓÇ║ Masters\BrandController@index
+  POST            masters/brands ................................ masters.brands.store ΓÇ║ Masters\BrandController@store
+  GET|HEAD        masters/brands/create ....................... masters.brands.create ΓÇ║ Masters\BrandController@create
+  PUT|PATCH       masters/brands/{brand} ...................... masters.brands.update ΓÇ║ Masters\BrandController@update
+  DELETE          masters/brands/{brand} .................... masters.brands.destroy ΓÇ║ Masters\BrandController@destroy
+  GET|HEAD        masters/brands/{brand}/edit ..................... masters.brands.edit ΓÇ║ Masters\BrandController@edit
+  GET|HEAD        masters/conditions ............... masters.conditions.index ΓÇ║ Masters\AssetConditionController@index
+  POST            masters/conditions ............... masters.conditions.store ΓÇ║ Masters\AssetConditionController@store
+  GET|HEAD        masters/conditions/create ...... masters.conditions.create ΓÇ║ Masters\AssetConditionController@create
+  PUT|PATCH       masters/conditions/{condition} . masters.conditions.update ΓÇ║ Masters\AssetConditionController@update
+  DELETE          masters/conditions/{condition} masters.conditions.destroy ΓÇ║ Masters\AssetConditionController@destroy
+  GET|HEAD        masters/conditions/{condition}/edit masters.conditions.edit ΓÇ║ Masters\AssetConditionController@edit
+  GET|HEAD        masters/locations ....................... masters.locations.index ΓÇ║ Masters\LocationController@index
+  POST            masters/locations ....................... masters.locations.store ΓÇ║ Masters\LocationController@store
+  GET|HEAD        masters/locations/create .............. masters.locations.create ΓÇ║ Masters\LocationController@create
+  PUT|PATCH       masters/locations/{location} .......... masters.locations.update ΓÇ║ Masters\LocationController@update
+  DELETE          masters/locations/{location} ........ masters.locations.destroy ΓÇ║ Masters\LocationController@destroy
+  GET|HEAD        masters/locations/{location}/edit ......... masters.locations.edit ΓÇ║ Masters\LocationController@edit
+  GET|HEAD        masters/lookup/{entity} ..................... masters.lookup.search ΓÇ║ DinamicLookupController@search
+  POST            masters/lookup/{entity} ....................... masters.lookup.store ΓÇ║ DinamicLookupController@store
+  GET|HEAD        masters/statuses ...................... masters.statuses.index ΓÇ║ Masters\AssetStatusController@index
+  POST            masters/statuses ...................... masters.statuses.store ΓÇ║ Masters\AssetStatusController@store
+  GET|HEAD        masters/statuses/create ............. masters.statuses.create ΓÇ║ Masters\AssetStatusController@create
+  PUT|PATCH       masters/statuses/{status} ........... masters.statuses.update ΓÇ║ Masters\AssetStatusController@update
+  DELETE          masters/statuses/{status} ......... masters.statuses.destroy ΓÇ║ Masters\AssetStatusController@destroy
+  GET|HEAD        masters/statuses/{status}/edit .......... masters.statuses.edit ΓÇ║ Masters\AssetStatusController@edit
+  GET|HEAD        masters/types .............................. masters.types.index ΓÇ║ Masters\AssetTypeController@index
+  POST            masters/types .............................. masters.types.store ΓÇ║ Masters\AssetTypeController@store
+  GET|HEAD        masters/types/create ..................... masters.types.create ΓÇ║ Masters\AssetTypeController@create
+  PUT|PATCH       masters/types/{type} ..................... masters.types.update ΓÇ║ Masters\AssetTypeController@update
+  DELETE          masters/types/{type} ................... masters.types.destroy ΓÇ║ Masters\AssetTypeController@destroy
+  GET|HEAD        masters/types/{type}/edit .................... masters.types.edit ΓÇ║ Masters\AssetTypeController@edit
+  GET|HEAD        masters/vendors ............................. masters.vendors.index ΓÇ║ Masters\VendorController@index
+  POST            masters/vendors ............................. masters.vendors.store ΓÇ║ Masters\VendorController@store
+  GET|HEAD        masters/vendors/create .................... masters.vendors.create ΓÇ║ Masters\VendorController@create
+  PUT|PATCH       masters/vendors/{vendor} .................. masters.vendors.update ΓÇ║ Masters\VendorController@update
+  DELETE          masters/vendors/{vendor} ................ masters.vendors.destroy ΓÇ║ Masters\VendorController@destroy
+  GET|HEAD        masters/vendors/{vendor}/edit ................. masters.vendors.edit ΓÇ║ Masters\VendorController@edit
+  GET|HEAD        permissions ......................................... permissions.index ΓÇ║ PermissionController@index
+  POST            permissions ......................................... permissions.store ΓÇ║ PermissionController@store
+  GET|HEAD        permissions/create ................................ permissions.create ΓÇ║ PermissionController@create
+  GET|HEAD        permissions/{permission} .............................. permissions.show ΓÇ║ PermissionController@show
+  PUT|PATCH       permissions/{permission} .......................... permissions.update ΓÇ║ PermissionController@update
+  DELETE          permissions/{permission} ........................ permissions.destroy ΓÇ║ PermissionController@destroy
+  GET|HEAD        permissions/{permission}/edit ......................... permissions.edit ΓÇ║ PermissionController@edit
+  GET|HEAD        pic-aliases ........................................... pic-aliases.index ΓÇ║ PicAliasController@index
+  POST            pic-aliases/apply ..................................... pic-aliases.apply ΓÇ║ PicAliasController@apply
+  PATCH           pic-aliases/{picAlias} .............................. pic-aliases.update ΓÇ║ PicAliasController@update
+  GET|HEAD        pic-aliases/{picAlias}/edit ............................. pic-aliases.edit ΓÇ║ PicAliasController@edit
+  GET|HEAD        qr/asset/{fixedAsset} ....................................... qr.asset ΓÇ║ QRCodeController@fixedAsset
+  GET|HEAD        qr/asset/{fixedAsset}/download ....................... qr.asset.download ΓÇ║ QRCodeController@download
+  GET|HEAD        qr/asset/{fixedAsset}/print ....................... qr.asset.print ΓÇ║ QRCodeController@printableAsset
+  GET|HEAD        qr/generate ................................................ qr.generate ΓÇ║ QRCodeController@generate
+  GET|HEAD        register .................................................... register ΓÇ║ AuthController@showRegister
+  POST            register ................................................................... AuthController@register
+  GET|HEAD        roles ........................................................... roles.index ΓÇ║ RoleController@index
+  POST            roles ........................................................... roles.store ΓÇ║ RoleController@store
+  GET|HEAD        roles/create .................................................. roles.create ΓÇ║ RoleController@create
+  GET|HEAD        roles/{role} ...................................................... roles.show ΓÇ║ RoleController@show
+  PUT|PATCH       roles/{role} .................................................. roles.update ΓÇ║ RoleController@update
+  DELETE          roles/{role} ................................................ roles.destroy ΓÇ║ RoleController@destroy
+  GET|HEAD        roles/{role}/edit ................................................. roles.edit ΓÇ║ RoleController@edit
+  GET|HEAD        users ........................................................... users.index ΓÇ║ UserController@index
+  POST            users ........................................................... users.store ΓÇ║ UserController@store
+  GET|HEAD        users/create .................................................. users.create ΓÇ║ UserController@create
+  GET|HEAD        users/{user} ...................................................... users.show ΓÇ║ UserController@show
+  PUT|PATCH       users/{user} .................................................. users.update ΓÇ║ UserController@update
+  DELETE          users/{user} ................................................ users.destroy ΓÇ║ UserController@destroy
+  GET|HEAD        users/{user}/edit ................................................. users.edit ΓÇ║ UserController@edit
+
+                                                                                                  Showing [103] routes
+

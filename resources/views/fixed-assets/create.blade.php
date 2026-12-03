@@ -173,17 +173,14 @@
 
                 <!-- PIC -->
                 <div>
-                    <label for="pic" class="block text-xs font-medium text-gray-700 mb-1">
-                        PIC <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" 
-                           id="pic" 
-                           name="pic" 
-                           value="{{ old('pic') }}"
-                           required
-                           class="block w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 @error('pic') border-red-300 @enderror"
-                           placeholder="Penanggung jawab">
-                    @error('pic')<p class="mt-0.5 text-xs text-red-600">{{ $message }}</p>@enderror
+                    <x-form.user-picker
+                        name="pic_user_id"
+                        label="PIC"
+                        :value="old('pic_user_id')"
+                        :text="old('pic_user_id_text', '')"
+                        placeholder="Cari nama, NIP, atau username..."
+                    />
+                    <p class="mt-1 text-xs text-gray-500">PIC terhubung ke user sistem-user (db_user).</p>
                 </div>
             </div>
 

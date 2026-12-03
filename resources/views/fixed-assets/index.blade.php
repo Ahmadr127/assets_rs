@@ -58,8 +58,8 @@
                 />
             </div>
         </div>
-        <!-- Row 2: Status + Kondisi + PIC Search + Reset -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+        <!-- Row 2: Status + Kondisi + PIC + Asset Number + Reset -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
             <!-- Status Filter -->
             <div>
                 <x-filter-dropdown 
@@ -85,6 +85,15 @@
                     label="Semua Asset Number" 
                     :options="$assetNumberOptions" 
                     :value="request('asset_number')" 
+                />
+            </div>
+            <!-- PIC Linkage Filter -->
+            <div>
+                <x-filter-dropdown 
+                    name="pic_status" 
+                    label="Semua Status PIC" 
+                    :options="['linked' => 'Sudah terhubung ke user', 'unlinked' => 'Belum terhubung ke user']" 
+                    :value="request('pic_status')" 
                 />
             </div>
             <!-- Reset Button -->
@@ -160,7 +169,12 @@
                                 {{ optional($asset->conditionRef)->name ?? $asset->condition_display }}
                             </span>
                         </td>
-                        <td class="px-2 py-2 text-xs text-gray-900">{{ Str::limit($asset->pic, 20) }}</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>{{ Str::limit($asset->pic_display, 20) }}</div>
+                            @if($asset->picUser?->unit)
+                                <div class="text-gray-500">{{ Str::limit($asset->picUser->unit->nama_unit, 20) }}</div>
+                            @endif
+                        </td>
                         <td class="px-2 py-2 text-xs text-gray-900">
                             @if($asset->nilai_awal)
                                 Rp {{ number_format($asset->nilai_awal, 0, ',', '.') }}

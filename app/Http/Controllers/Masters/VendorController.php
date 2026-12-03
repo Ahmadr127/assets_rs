@@ -2,57 +2,73 @@
 
 namespace App\Http\Controllers\Masters;
 
-use App\Http\Controllers\Controller;
 use App\Models\Vendor;
-use Illuminate\Http\Request;
 
-class VendorController extends Controller
+class VendorController extends BaseMasterController
 {
+    protected function model(): string
+    {
+        return Vendor::class;
+    }
+
+    protected function viewPrefix(): string
+    {
+        return 'masters.vendors';
+    }
+
+    protected function routePrefix(): string
+    {
+        return 'masters.vendors';
+    }
+
+    protected function viewItemKey(): string
+    {
+        return 'vendor';
+    }
+
+    protected function itemLabel(): string
+    {
+        return 'Vendor';
+    }
+
+    protected function rules(?int $id = null): array
+    {
+        return [
+            'name' => 'required|string|max:255|unique:vendors,name'.($id ? ','.$id : ''),
+            'contact' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'address' => 'nullable|string',
+        ];
+    }
+
     public function index()
     {
-        $items = Vendor::orderBy('name')->paginate(15);
-        return view('masters.vendors.index', compact('items'));
+        return $this->indexView();
     }
 
     public function create()
     {
-        return view('masters.vendors.create');
+        return $this->createView();
     }
 
-    public function store(Request $request)
+    public function store(\Illuminate\Http\Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:vendors,name',
-            'contact' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:50',
-            'email' => 'nullable|email|max:255',
-            'address' => 'nullable|string',
-        ]);
-        Vendor::create($data);
-        return redirect()->route('masters.vendors.index')->with('success', 'Vendor berhasil ditambahkan');
+        return $this->storeModel($request);
     }
 
     public function edit(Vendor $vendor)
     {
-        return view('masters.vendors.edit', compact('vendor'));
+        return $this->editView($vendor);
     }
 
-    public function update(Request $request, Vendor $vendor)
+    public function update(\Illuminate\Http\Request $request, Vendor $vendor)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:vendors,name,' . $vendor->id,
-            'contact' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:50',
-            'email' => 'nullable|email|max:255',
-            'address' => 'nullable|string',
-        ]);
-        $vendor->update($data);
-        return redirect()->route('masters.vendors.index')->with('success', 'Vendor berhasil diperbarui');
+        return $this->updateModel($request, $vendor);
     }
 
     public function destroy(Vendor $vendor)
     {
-        $vendor->delete();
-        return redirect()->route('masters.vendors.index')->with('success', 'Vendor berhasil dihapus');
+        return $this->destroyModel($vendor);
     }
 }

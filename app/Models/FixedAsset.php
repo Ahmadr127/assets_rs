@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FixedAsset extends Model
 {
@@ -28,6 +30,7 @@ class FixedAsset extends Model
         'code_type',
         'serial_number',
         'pic',
+        'pic_user_id',
         'harus_dicek_fisik',
         // normalized FKs
         'location_id',
@@ -42,7 +45,7 @@ class FixedAsset extends Model
         'efektif_mulai' => 'date',
         'harus_dicek_fisik' => 'boolean',
         'taksiran_umur' => 'integer',
-        'nilai_awal' => 'decimal:2'
+        'nilai_awal' => 'decimal:2',
     ];
 
     // Validation rules
@@ -51,7 +54,7 @@ class FixedAsset extends Model
         return [
             'tipe_fixed_asset' => 'nullable|string|max:255',
             'kode' => 'nullable|string|max:255', // kode can be duplicate (no unique constraint)
-            'kode_manual' => 'nullable|string|max:255|unique:fixed_assets,kode_manual' . ($id ? ',' . $id : ''),
+            'kode_manual' => 'nullable|string|max:255|unique:fixed_assets,kode_manual'.($id ? ','.$id : ''),
             'po' => 'nullable|string|max:255',
             'asset_number' => 'nullable|string|max:255',
             'nama_fixed_asset' => 'nullable|string|max:255',
@@ -68,6 +71,7 @@ class FixedAsset extends Model
             'code_type' => 'nullable|string|max:255',
             'serial_number' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
+            'pic_user_id' => 'nullable|integer|exists:users,id',
             'harus_dicek_fisik' => 'nullable|boolean',
             // normalized foreign keys
             'location_id' => 'nullable|exists:locations,id',
@@ -86,7 +90,7 @@ class FixedAsset extends Model
             'aktif' => 'Aktif',
             'tidak_aktif' => 'Tidak Aktif',
             'maintenance' => 'Maintenance',
-            'rusak' => 'Rusak'
+            'rusak' => 'Rusak',
         ];
     }
 
@@ -97,7 +101,7 @@ class FixedAsset extends Model
             'baik' => 'Baik',
             'rusak_ringan' => 'Rusak Ringan',
             'rusak_berat' => 'Rusak Berat',
-            'tidak_layak' => 'Tidak Layak'
+            'tidak_layak' => 'Tidak Layak',
         ];
     }
 
@@ -113,26 +117,36 @@ class FixedAsset extends Model
         return self::getConditionOptions()[$this->kondisi] ?? $this->kondisi;
     }
 
+    /**
+     * Nama PIC untuk ditampilkan: user aset jika terhubung,
+     * fallback ke teks PIC lama, lalu '-'.
+     */
+    public function getPicDisplayAttribute(): string
+    {
+        return $this->picUser?->display_name ?: ($this->pic ?: '-');
+    }
+
     // Accessor for age display
     public function getAgeDisplayAttribute()
     {
-        if (!$this->efektif_mulai) {
+        if (! $this->efektif_mulai) {
             return '-';
         }
 
         $years = $this->efektif_mulai->diffInYears(now());
-        
+
         if ($years >= 1) {
-            return $years . ' thn';
+            return $years.' thn';
         }
-        
+
         $months = $this->efektif_mulai->diffInMonths(now());
         if ($months >= 1) {
-            return $months . ' bln';
+            return $months.' bln';
         }
-        
+
         $days = $this->efektif_mulai->diffInDays(now());
-        return $days . ' hari';
+
+        return $days.' hari';
     }
 
     // Scope for active assets
@@ -146,28 +160,28 @@ class FixedAsset extends Model
     {
         return $query->where(function ($q) use ($search) {
             $q->where('nama_fixed_asset', 'like', "%{$search}%")
-              ->orWhere('kode', 'like', "%{$search}%")
-              ->orWhere('kode_manual', 'like', "%{$search}%")
-              ->orWhere('pic', 'like', "%{$search}%");
+                ->orWhere('kode', 'like', "%{$search}%")
+                ->orWhere('kode_manual', 'like', "%{$search}%")
+                ->orWhere('pic', 'like', "%{$search}%");
         })
-        ->orWhereHas('location', function ($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%");
-        })
-        ->orWhereHas('statusRef', function ($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%");
-        })
-        ->orWhereHas('conditionRef', function ($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%");
-        })
-        ->orWhereHas('vendorRef', function ($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%");
-        })
-        ->orWhereHas('brandRef', function ($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%");
-        })
-        ->orWhereHas('typeRef', function ($q) use ($search) {
-            $q->where('name', 'like', "%{$search}%");
-        });
+            ->orWhereHas('location', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->orWhereHas('statusRef', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->orWhereHas('conditionRef', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->orWhereHas('vendorRef', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->orWhereHas('brandRef', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            })
+            ->orWhereHas('typeRef', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            });
     }
 
     // Relationships (normalized)
@@ -199,5 +213,18 @@ class FixedAsset extends Model
     public function typeRef()
     {
         return $this->belongsTo(AssetType::class, 'asset_type_id');
+    }
+
+    /**
+     * PIC terhubung ke user aset (replika sistem-user, FK lokal).
+     */
+    public function picUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pic_user_id');
+    }
+
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(AssetHandover::class)->latest('handover_date')->latest('id');
     }
 }

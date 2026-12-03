@@ -2,53 +2,71 @@
 
 namespace App\Http\Controllers\Masters;
 
-use App\Http\Controllers\Controller;
 use App\Models\Brand;
-use Illuminate\Http\Request;
 
-class BrandController extends Controller
+class BrandController extends BaseMasterController
 {
+    protected function model(): string
+    {
+        return Brand::class;
+    }
+
+    protected function viewPrefix(): string
+    {
+        return 'masters.brands';
+    }
+
+    protected function routePrefix(): string
+    {
+        return 'masters.brands';
+    }
+
+    protected function viewItemKey(): string
+    {
+        return 'brand';
+    }
+
+    protected function itemLabel(): string
+    {
+        return 'Brand';
+    }
+
+    protected function rules(?int $id = null): array
+    {
+        return [
+            'name' => 'required|string|max:255|unique:brands,name'.($id ? ','.$id : ''),
+            'code' => 'nullable|string|max:50|unique:brands,code'.($id ? ','.$id : ''),
+            'description' => 'nullable|string',
+        ];
+    }
+
     public function index()
     {
-        $items = Brand::orderBy('name')->paginate(15);
-        return view('masters.brands.index', compact('items'));
+        return $this->indexView();
     }
 
     public function create()
     {
-        return view('masters.brands.create');
+        return $this->createView();
     }
 
-    public function store(Request $request)
+    public function store(\Illuminate\Http\Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:brands,name',
-            'code' => 'nullable|string|max:50|unique:brands,code',
-            'description' => 'nullable|string',
-        ]);
-        Brand::create($data);
-        return redirect()->route('masters.brands.index')->with('success', 'Brand berhasil ditambahkan');
+        return $this->storeModel($request);
     }
 
     public function edit(Brand $brand)
     {
-        return view('masters.brands.edit', compact('brand'));
+        return $this->editView($brand);
     }
 
-    public function update(Request $request, Brand $brand)
+    public function update(\Illuminate\Http\Request $request, Brand $brand)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:brands,name,' . $brand->id,
-            'code' => 'nullable|string|max:50|unique:brands,code,' . $brand->id,
-            'description' => 'nullable|string',
-        ]);
-        $brand->update($data);
-        return redirect()->route('masters.brands.index')->with('success', 'Brand berhasil diperbarui');
+        return $this->updateModel($request, $brand);
     }
 
     public function destroy(Brand $brand)
     {
-        $brand->delete();
-        return redirect()->route('masters.brands.index')->with('success', 'Brand berhasil dihapus');
+        return $this->destroyModel($brand);
     }
 }

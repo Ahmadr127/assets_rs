@@ -11,6 +11,11 @@
             <p class="text-sm text-gray-600">Informasi lengkap aset tetap</p>
         </div>
         <div class="flex items-center space-x-2">
+            <a href="{{ route('fixed-assets.handovers.create', $fixedAsset) }}" 
+               class="inline-flex items-center px-3 py-1.5 bg-green-600 border border-transparent rounded text-xs text-white hover:bg-green-700 transition">
+                <i class="fas fa-right-left mr-1"></i>
+                Serah Terima
+            </a>
             <a href="{{ route('fixed-assets.edit', $fixedAsset) }}" 
                class="inline-flex items-center px-3 py-1.5 bg-yellow-600 border border-transparent rounded text-xs text-white hover:bg-yellow-700 transition">
                 <i class="fas fa-edit mr-1"></i>
@@ -91,7 +96,7 @@
                     </div>
                 </div>
 
-                <!-- Kondisi -->
+                <!-- Kondisi + PIC -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div class="flex items-center py-1.5 border-b border-gray-100">
                         <dt class="text-sm font-medium text-gray-600 w-32 flex-shrink-0">Kondisi</dt>
@@ -104,6 +109,18 @@
                                 @endif">
                                 {{ optional($fixedAsset->conditionRef)->name ?? '-' }}
                             </span>
+                        </dd>
+                    </div>
+                    <div class="flex items-start py-1.5 border-b border-gray-100">
+                        <dt class="text-sm font-medium text-gray-600 w-32 flex-shrink-0 pt-0.5">PIC</dt>
+                        <dd class="text-sm text-gray-900">
+                            <span class="font-medium">{{ $fixedAsset->pic_display }}</span>
+                            @if($fixedAsset->picUser?->unit)
+                                <span class="text-gray-500">&mdash; {{ $fixedAsset->picUser->unit->nama_unit }}</span>
+                            @endif
+                            @if(! $fixedAsset->pic_user_id && $fixedAsset->pic)
+                                <span class="ml-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">belum terhubung</span>
+                            @endif
                         </dd>
                     </div>
                 </div>
@@ -262,6 +279,50 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Riwayat Serah Terima -->
+    <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden mb-3">
+        <div class="px-3 py-2 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                <i class="fas fa-right-left mr-2 text-green-600"></i>
+                Riwayat Serah Terima
+            </h3>
+            <a href="{{ route('fixed-assets.handovers.index', $fixedAsset) }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-900">
+                Lihat semua
+            </a>
+        </div>
+        @if($handovers->isEmpty())
+            <p class="p-4 text-sm text-gray-500">Belum ada serah terima untuk aset ini.</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-xs font-medium uppercase text-gray-500">Dokumen</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium uppercase text-gray-500">Tanggal</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium uppercase text-gray-500">PIC Lama</th>
+                            <th class="px-3 py-2 text-left text-xs font-medium uppercase text-gray-500">PIC Baru</th>
+                            <th class="px-3 py-2 text-right text-xs font-medium uppercase text-gray-500">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 bg-white">
+                        @foreach($handovers as $handover)
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-3 py-2 text-sm font-medium text-gray-900">{{ $handover->document_number }}</td>
+                                <td class="px-3 py-2 text-sm text-gray-700">{{ $handover->handover_date->format('d/m/Y') }}</td>
+                                <td class="px-3 py-2 text-sm text-gray-700">{{ $handover->from_pic_name ?: '-' }}</td>
+                                <td class="px-3 py-2 text-sm text-gray-700">{{ $handover->to_pic_name }}</td>
+                                <td class="px-3 py-2 text-right text-sm">
+                                    <a href="{{ route('handovers.show', $handover) }}" class="font-medium text-indigo-600 hover:text-indigo-900">Detail</a>
+                                    <a href="{{ route('handovers.print', $handover) }}" target="_blank" class="ml-3 font-medium text-gray-600 hover:text-gray-900">Cetak</a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 
     <!-- Action Buttons -->

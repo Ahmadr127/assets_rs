@@ -2,54 +2,59 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AssetCondition;
+use App\Models\AssetStatus;
+use App\Models\AssetType;
+use App\Models\Brand;
+use App\Models\Location;
+use App\Models\Vendor;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-use App\Models\Location;
-use App\Models\AssetStatus;
-use App\Models\AssetCondition;
-use App\Models\Vendor;
-use App\Models\Brand;
-use App\Models\AssetType;
-
+/**
+ * Lookup JSON untuk komponen async-select master data.
+ * Mendukung search dan create-on-the-fly (dengan slug untuk status/kondisi).
+ */
 class DinamicLookupController extends Controller
 {
     /**
-     * Map entity name to Eloquent model class.
+     * @return array{0: class-string, 1: bool}|null [model, hasSlug]
      */
-    protected function modelFor(string $entity)
+    protected function resolve(string $entity): ?array
     {
-        return [
-            'locations' => Location::class,
-            'statuses' => AssetStatus::class,
-            'conditions' => AssetCondition::class,
-            'vendors' => Vendor::class,
-            'brands' => Brand::class,
-            'types' => AssetType::class,
-        ][$entity] ?? null;
+        return match ($entity) {
+            'locations' => [Location::class, false],
+            'statuses' => [AssetStatus::class, true],
+            'conditions' => [AssetCondition::class, true],
+            'vendors' => [Vendor::class, false],
+            'brands' => [Brand::class, false],
+            'types' => [AssetType::class, false],
+            default => null,
+        };
     }
 
     /**
-     * GET /masters/lookup/{entity}/search?q=...
+     * GET /masters/lookup/{entity}?q=...
      */
     public function search(Request $request, string $entity)
     {
-        $model = $this->modelFor($entity);
-        if (!$model) {
+        $resolved = $this->resolve($entity);
+
+        if (! $resolved) {
             return response()->json(['message' => 'Unknown entity'], Response::HTTP_BAD_REQUEST);
         }
 
-        $q = trim((string)$request->query('q', ''));
-        $query = $model::query();
+        [$model] = $resolved;
+        $q = trim((string) $request->query('q', ''));
+        $query = $model::query()->select(['id', 'name']);
+
         if ($q !== '') {
-            $query->where('name', 'like', '%' . $q . '%');
+            $query->where('name', 'like', '%'.$q.'%');
         }
-        $rows = $query->orderBy('name')->limit(25)->get(['id','name']);
 
         return response()->json([
-            'data' => $rows,
+            'data' => $query->orderBy('name')->limit(25)->get(),
         ]);
     }
 
@@ -59,27 +64,46 @@ class DinamicLookupController extends Controller
      */
     public function store(Request $request, string $entity)
     {
-        $model = $this->modelFor($entity);
-        if (!$model) {
+        $resolved = $this->resolve($entity);
+
+        if (! $resolved) {
             return response()->json(['message' => 'Unknown entity'], Response::HTTP_BAD_REQUEST);
         }
 
+        [$model, $hasSlug] = $resolved;
+
         $data = $request->validate([
-            'name' => ['required','string','min:2'],
+            'name' => ['required', 'string', 'min:2'],
         ]);
 
         $name = trim($data['name']);
-        // Try find existing (case-insensitive)
-        $existing = $model::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first();
+
+        $existing = $model::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->select(['id', 'name'])
+            ->first();
+
         if ($existing) {
             return response()->json(['data' => $existing], Response::HTTP_OK);
         }
 
-        $created = $model::create(['name' => $name]);
+        $payload = ['name' => $name];
+
+        if ($hasSlug) {
+            $slug = Str::slug($name) ?: Str::random(6);
+            $base = $slug;
+            $suffix = 1;
+
+            while ($model::where('slug', $slug)->exists()) {
+                $slug = $base.'-'.$suffix++;
+            }
+
+            $payload['slug'] = $slug;
+        }
+
+        $created = $model::create($payload);
 
         return response()->json([
-            'data' => $created,
+            'data' => ['id' => $created->id, 'name' => $created->name],
         ], Response::HTTP_CREATED);
     }
 }
-

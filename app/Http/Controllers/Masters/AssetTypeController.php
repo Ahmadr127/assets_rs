@@ -2,53 +2,71 @@
 
 namespace App\Http\Controllers\Masters;
 
-use App\Http\Controllers\Controller;
 use App\Models\AssetType;
-use Illuminate\Http\Request;
 
-class AssetTypeController extends Controller
+class AssetTypeController extends BaseMasterController
 {
+    protected function model(): string
+    {
+        return AssetType::class;
+    }
+
+    protected function viewPrefix(): string
+    {
+        return 'masters.types';
+    }
+
+    protected function routePrefix(): string
+    {
+        return 'masters.types';
+    }
+
+    protected function viewItemKey(): string
+    {
+        return 'type';
+    }
+
+    protected function itemLabel(): string
+    {
+        return 'Tipe asset';
+    }
+
+    protected function rules(?int $id = null): array
+    {
+        return [
+            'name' => 'required|string|max:255|unique:asset_types,name'.($id ? ','.$id : ''),
+            'code' => 'nullable|string|max:50|unique:asset_types,code'.($id ? ','.$id : ''),
+            'description' => 'nullable|string',
+        ];
+    }
+
     public function index()
     {
-        $items = AssetType::orderBy('name')->paginate(15);
-        return view('masters.types.index', compact('items'));
+        return $this->indexView();
     }
 
     public function create()
     {
-        return view('masters.types.create');
+        return $this->createView();
     }
 
-    public function store(Request $request)
+    public function store(\Illuminate\Http\Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:asset_types,name',
-            'code' => 'nullable|string|max:50|unique:asset_types,code',
-            'description' => 'nullable|string',
-        ]);
-        AssetType::create($data);
-        return redirect()->route('masters.types.index')->with('success', 'Tipe asset berhasil ditambahkan');
+        return $this->storeModel($request);
     }
 
     public function edit(AssetType $type)
     {
-        return view('masters.types.edit', compact('type'));
+        return $this->editView($type);
     }
 
-    public function update(Request $request, AssetType $type)
+    public function update(\Illuminate\Http\Request $request, AssetType $type)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:asset_types,name,' . $type->id,
-            'code' => 'nullable|string|max:50|unique:asset_types,code,' . $type->id,
-            'description' => 'nullable|string',
-        ]);
-        $type->update($data);
-        return redirect()->route('masters.types.index')->with('success', 'Tipe asset berhasil diperbarui');
+        return $this->updateModel($request, $type);
     }
 
     public function destroy(AssetType $type)
     {
-        $type->delete();
-        return redirect()->route('masters.types.index')->with('success', 'Tipe asset berhasil dihapus');
+        return $this->destroyModel($type);
     }
 }

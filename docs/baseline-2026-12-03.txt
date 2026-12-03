@@ -1,0 +1,37 @@
+BASELINE DATABASE — 2026-12-03
+Server: PostgreSQL 17.11 @ 127.0.0.1:5432
+
+BACKUP
+- C:\programming\backups\2026-12-03\db_asset.dump (1,064,010 bytes)
+- C:\programming\backups\2026-12-03\db_user.dump (67,532 bytes)
+- Format: pg_dump -Fc
+
+DB_USER (sistem-user)
+- users: 331
+- users dengan unit_id: 331
+- users tanpa unit_id: 0
+- units: 55 (aktif 54, non-aktif 1)
+- activity_logs: (tidak dihitung pada baseline ini)
+
+DB_ASSET (assets_rs)
+- fixed_assets: 3.826
+- fixed_assets dengan PIC teks: 1.215
+- fixed_assets tanpa PIC: 2.611
+- PIC unik: 93
+- import_logs: 8.775
+- import_batches: 1
+- locations: 698
+- vendors: 131
+- brands: 36
+- asset_statuses: 42
+- asset_conditions: 14
+- asset_types: 9
+- roles: 2
+- permissions: 19
+- users lokal: 1 (admin / admin@example.com)
+
+CATATAN
+- db_asset.users hanya berisi 1 admin lokal.
+- db_user.users berisi 331 user dengan nama_lengkap, nip, username, email, unit_id.
+- Role/permission hanya ada di db_asset; db_user tidak punya role.
+- foreign key yang mengarah ke db_asset.users: import_batches.user_id (perlu ditangani saat cutover auth Opsi B).

@@ -4,30 +4,37 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * User aset (replika dari `sistem-user`).
+ *
+ * Sumber kebenaran user adalah db_user.users. Data di tabel ini disinkronkan
+ * oleh command `users:sync`; assets_rs tidak membuat user sendiri.
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
-     *
      * @var list<string>
      */
     protected $fillable = [
         'name',
+        'nama_lengkap',
+        'nip',
         'username',
         'email',
         'password',
         'role_id',
+        'unit_id',
+        'synced_at',
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
-     *
      * @var list<string>
      */
     protected $hidden = [
@@ -36,8 +43,6 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -45,10 +50,24 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'synced_at' => 'datetime',
         ];
     }
 
-    public function role()
+    /**
+     * Nama tampilan: pakai nama_lengkap replika, fallback ke name lama.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->nama_lengkap ?: ($this->name ?? '');
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class, 'unit_id');
+    }
+
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
@@ -56,13 +75,14 @@ class User extends Authenticatable
     public function hasRole($role)
     {
         if (is_string($role)) {
-            return $this->role->name === $role;
+            return $this->role?->name === $role;
         }
-        return $this->role->id === $role->id;
+
+        return $this->role?->id === $role->id;
     }
 
     public function hasPermission($permission)
     {
-        return $this->role->hasPermission($permission);
+        return (bool) $this->role?->hasPermission($permission);
     }
 }

@@ -2,53 +2,71 @@
 
 namespace App\Http\Controllers\Masters;
 
-use App\Http\Controllers\Controller;
 use App\Models\Location;
-use Illuminate\Http\Request;
 
-class LocationController extends Controller
+class LocationController extends BaseMasterController
 {
+    protected function model(): string
+    {
+        return Location::class;
+    }
+
+    protected function viewPrefix(): string
+    {
+        return 'masters.locations';
+    }
+
+    protected function routePrefix(): string
+    {
+        return 'masters.locations';
+    }
+
+    protected function viewItemKey(): string
+    {
+        return 'location';
+    }
+
+    protected function itemLabel(): string
+    {
+        return 'Lokasi';
+    }
+
+    protected function rules(?int $id = null): array
+    {
+        return [
+            'name' => 'required|string|max:255|unique:locations,name'.($id ? ','.$id : ''),
+            'code' => 'nullable|string|max:50|unique:locations,code'.($id ? ','.$id : ''),
+            'description' => 'nullable|string',
+        ];
+    }
+
     public function index()
     {
-        $items = Location::orderBy('name')->paginate(15);
-        return view('masters.locations.index', compact('items'));
+        return $this->indexView();
     }
 
     public function create()
     {
-        return view('masters.locations.create');
+        return $this->createView();
     }
 
-    public function store(Request $request)
+    public function store(\Illuminate\Http\Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:locations,name',
-            'code' => 'nullable|string|max:50|unique:locations,code',
-            'description' => 'nullable|string',
-        ]);
-        Location::create($data);
-        return redirect()->route('masters.locations.index')->with('success', 'Lokasi berhasil ditambahkan');
+        return $this->storeModel($request);
     }
 
     public function edit(Location $location)
     {
-        return view('masters.locations.edit', compact('location'));
+        return $this->editView($location);
     }
 
-    public function update(Request $request, Location $location)
+    public function update(\Illuminate\Http\Request $request, Location $location)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:locations,name,' . $location->id,
-            'code' => 'nullable|string|max:50|unique:locations,code,' . $location->id,
-            'description' => 'nullable|string',
-        ]);
-        $location->update($data);
-        return redirect()->route('masters.locations.index')->with('success', 'Lokasi berhasil diperbarui');
+        return $this->updateModel($request, $location);
     }
 
     public function destroy(Location $location)
     {
-        $location->delete();
-        return redirect()->route('masters.locations.index')->with('success', 'Lokasi berhasil dihapus');
+        return $this->destroyModel($location);
     }
 }

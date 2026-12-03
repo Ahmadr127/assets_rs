@@ -70,6 +70,16 @@
                                 <p class="text-sm text-gray-900 flex-1">{{ optional($fixedAsset->location)->name ?? '-' }}</p>
                             </div>
 
+                            <div class="flex items-start py-1.5 border-b border-gray-100">
+                                <label class="text-xs font-semibold text-gray-500 uppercase w-28 flex-shrink-0">PIC</label>
+                                <p class="text-sm text-gray-900 flex-1">
+                                    {{ $fixedAsset->pic_display }}
+                                    @if($fixedAsset->picUser?->unit)
+                                        <span class="text-gray-500">&mdash; {{ $fixedAsset->picUser->unit->nama_unit }}</span>
+                                    @endif
+                                </p>
+                            </div>
+
                             @if($fixedAsset->po)
                             <div class="flex items-start py-1.5 border-b border-gray-100">
                                 <label class="text-xs font-semibold text-gray-500 uppercase w-28 flex-shrink-0">Purchase Order</label>

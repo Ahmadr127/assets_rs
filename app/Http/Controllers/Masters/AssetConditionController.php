@@ -2,60 +2,76 @@
 
 namespace App\Http\Controllers\Masters;
 
-use App\Http\Controllers\Controller;
 use App\Models\AssetCondition;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
-class AssetConditionController extends Controller
+class AssetConditionController extends BaseMasterController
 {
+    protected function model(): string
+    {
+        return AssetCondition::class;
+    }
+
+    protected function viewPrefix(): string
+    {
+        return 'masters.conditions';
+    }
+
+    protected function routePrefix(): string
+    {
+        return 'masters.conditions';
+    }
+
+    protected function viewItemKey(): string
+    {
+        return 'condition';
+    }
+
+    protected function itemLabel(): string
+    {
+        return 'Kondisi';
+    }
+
+    protected function hasSlug(): bool
+    {
+        return true;
+    }
+
+    protected function rules(?int $id = null): array
+    {
+        return [
+            'name' => 'required|string|max:255|unique:asset_conditions,name'.($id ? ','.$id : ''),
+            'slug' => 'nullable|string|max:255|unique:asset_conditions,slug'.($id ? ','.$id : ''),
+            'description' => 'nullable|string',
+        ];
+    }
+
     public function index()
     {
-        $items = AssetCondition::orderBy('name')->paginate(15);
-        return view('masters.conditions.index', compact('items'));
+        return $this->indexView();
     }
 
     public function create()
     {
-        return view('masters.conditions.create');
+        return $this->createView();
     }
 
-    public function store(Request $request)
+    public function store(\Illuminate\Http\Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:asset_conditions,name',
-            'slug' => 'nullable|string|max:255|unique:asset_conditions,slug',
-            'description' => 'nullable|string',
-        ]);
-        if (empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
-        }
-        AssetCondition::create($data);
-        return redirect()->route('masters.conditions.index')->with('success', 'Kondisi berhasil ditambahkan');
+        return $this->storeModel($request);
     }
 
     public function edit(AssetCondition $condition)
     {
-        return view('masters.conditions.edit', compact('condition'));
+        return $this->editView($condition);
     }
 
-    public function update(Request $request, AssetCondition $condition)
+    public function update(\Illuminate\Http\Request $request, AssetCondition $condition)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:asset_conditions,name,' . $condition->id,
-            'slug' => 'nullable|string|max:255|unique:asset_conditions,slug,' . $condition->id,
-            'description' => 'nullable|string',
-        ]);
-        if (empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
-        }
-        $condition->update($data);
-        return redirect()->route('masters.conditions.index')->with('success', 'Kondisi berhasil diperbarui');
+        return $this->updateModel($request, $condition);
     }
 
     public function destroy(AssetCondition $condition)
     {
-        $condition->delete();
-        return redirect()->route('masters.conditions.index')->with('success', 'Kondisi berhasil dihapus');
+        return $this->destroyModel($condition);
     }
 }

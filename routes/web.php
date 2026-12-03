@@ -1,21 +1,24 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AssetHandoverController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\RoleController;
-use App\Http\Controllers\PermissionController;
-use App\Http\Controllers\FixedAssetController;
-use App\Http\Controllers\Masters\LocationController;
-use App\Http\Controllers\Masters\AssetStatusController;
-use App\Http\Controllers\Masters\AssetConditionController;
-use App\Http\Controllers\Masters\VendorController;
-use App\Http\Controllers\Masters\BrandController;
-use App\Http\Controllers\Masters\AssetTypeController;
-use App\Http\Controllers\QRCodeController;
 use App\Http\Controllers\DinamicLookupController;
 use App\Http\Controllers\ExcelImportController;
+use App\Http\Controllers\FixedAssetController;
+use App\Http\Controllers\Masters\AssetConditionController;
+use App\Http\Controllers\Masters\AssetStatusController;
+use App\Http\Controllers\Masters\AssetTypeController;
+use App\Http\Controllers\Masters\BrandController;
+use App\Http\Controllers\Masters\LocationController;
+use App\Http\Controllers\Masters\VendorController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\PicAliasController;
+use App\Http\Controllers\QRCodeController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserLookupController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -44,7 +47,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    
 
     // User Management routes
     Route::middleware('permission:manage_users')->group(function () {
@@ -63,7 +65,23 @@ Route::middleware('auth')->group(function () {
 
     // Fixed Assets Management routes
     Route::middleware('permission:manage_fixed_assets')->group(function () {
+        Route::get('lookup/users', UserLookupController::class)->name('lookup.users');
+
+        // Review mapping PIC legacy ke user shared.
+        Route::get('pic-aliases', [PicAliasController::class, 'index'])->name('pic-aliases.index');
+        Route::post('pic-aliases/apply', [PicAliasController::class, 'apply'])->name('pic-aliases.apply');
+        Route::get('pic-aliases/{picAlias}/edit', [PicAliasController::class, 'edit'])->name('pic-aliases.edit');
+        Route::patch('pic-aliases/{picAlias}', [PicAliasController::class, 'update'])->name('pic-aliases.update');
+
         Route::resource('fixed-assets', FixedAssetController::class);
+
+        // Serah terima aset (single aset per dokumen).
+        Route::get('fixed-assets/{fixedAsset}/handovers', [AssetHandoverController::class, 'index'])->name('fixed-assets.handovers.index');
+        Route::get('fixed-assets/{fixedAsset}/handovers/create', [AssetHandoverController::class, 'create'])->name('fixed-assets.handovers.create');
+        Route::post('fixed-assets/{fixedAsset}/handovers', [AssetHandoverController::class, 'store'])->name('fixed-assets.handovers.store');
+        Route::get('handovers/{handover}', [AssetHandoverController::class, 'show'])->name('handovers.show');
+        Route::get('handovers/{handover}/print', [AssetHandoverController::class, 'print'])->name('handovers.print');
+        Route::get('handovers/{handover}/attachment', [AssetHandoverController::class, 'attachment'])->name('handovers.attachment');
 
         // Excel Import routes
         Route::prefix('imports')->as('imports.')->group(function () {
@@ -98,8 +116,6 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    
-
 });
 
 // Public routes (no auth required) - placed at the end to avoid conflicts
@@ -110,7 +126,7 @@ Route::get('/asset/{fixedAsset}', [FixedAssetController::class, 'showPublic'])->
 Route::prefix('qr')->name('qr.')->group(function () {
     // General QR code generation
     Route::get('generate', [QRCodeController::class, 'generate'])->name('generate');
-    
+
     // Fixed Asset specific QR codes
     Route::get('asset/{fixedAsset}', [QRCodeController::class, 'fixedAsset'])->name('asset');
     Route::get('asset/{fixedAsset}/print', [QRCodeController::class, 'printableAsset'])->name('asset.print');

@@ -2,60 +2,76 @@
 
 namespace App\Http\Controllers\Masters;
 
-use App\Http\Controllers\Controller;
 use App\Models\AssetStatus;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
-class AssetStatusController extends Controller
+class AssetStatusController extends BaseMasterController
 {
+    protected function model(): string
+    {
+        return AssetStatus::class;
+    }
+
+    protected function viewPrefix(): string
+    {
+        return 'masters.statuses';
+    }
+
+    protected function routePrefix(): string
+    {
+        return 'masters.statuses';
+    }
+
+    protected function viewItemKey(): string
+    {
+        return 'status';
+    }
+
+    protected function itemLabel(): string
+    {
+        return 'Status';
+    }
+
+    protected function hasSlug(): bool
+    {
+        return true;
+    }
+
+    protected function rules(?int $id = null): array
+    {
+        return [
+            'name' => 'required|string|max:255|unique:asset_statuses,name'.($id ? ','.$id : ''),
+            'slug' => 'nullable|string|max:255|unique:asset_statuses,slug'.($id ? ','.$id : ''),
+            'description' => 'nullable|string',
+        ];
+    }
+
     public function index()
     {
-        $items = AssetStatus::orderBy('name')->paginate(15);
-        return view('masters.statuses.index', compact('items'));
+        return $this->indexView();
     }
 
     public function create()
     {
-        return view('masters.statuses.create');
+        return $this->createView();
     }
 
-    public function store(Request $request)
+    public function store(\Illuminate\Http\Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:asset_statuses,name',
-            'slug' => 'nullable|string|max:255|unique:asset_statuses,slug',
-            'description' => 'nullable|string',
-        ]);
-        if (empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
-        }
-        AssetStatus::create($data);
-        return redirect()->route('masters.statuses.index')->with('success', 'Status berhasil ditambahkan');
+        return $this->storeModel($request);
     }
 
     public function edit(AssetStatus $status)
     {
-        return view('masters.statuses.edit', compact('status'));
+        return $this->editView($status);
     }
 
-    public function update(Request $request, AssetStatus $status)
+    public function update(\Illuminate\Http\Request $request, AssetStatus $status)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:asset_statuses,name,' . $status->id,
-            'slug' => 'nullable|string|max:255|unique:asset_statuses,slug,' . $status->id,
-            'description' => 'nullable|string',
-        ]);
-        if (empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
-        }
-        $status->update($data);
-        return redirect()->route('masters.statuses.index')->with('success', 'Status berhasil diperbarui');
+        return $this->updateModel($request, $status);
     }
 
     public function destroy(AssetStatus $status)
     {
-        $status->delete();
-        return redirect()->route('masters.statuses.index')->with('success', 'Status berhasil dihapus');
+        return $this->destroyModel($status);
     }
 }
