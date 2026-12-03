@@ -94,6 +94,7 @@ class ImportBatch extends Model
         if ($this->total_rows === 0) {
             return 0;
         }
+
         return round(($this->processed_rows / $this->total_rows) * 100, 2);
     }
 
@@ -102,6 +103,7 @@ class ImportBatch extends Model
         if ($this->processed_rows === 0) {
             return 0;
         }
+
         return round(($this->success_rows / $this->processed_rows) * 100, 2);
     }
 }

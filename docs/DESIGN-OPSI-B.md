@@ -1,6 +1,6 @@
-# Desain Implementasi Opsi B — Dual Connection
+# Desain Implementasi — Replika Tabel User/Unit (Opsi B, revisi)
 
-> **Status:** APPROVED — keputusan D1, 2026-12-03.
+> **Status:** IMPLEMENTED (B1) — revisi D1, 2026-12-03.
 > **Database:** `db_asset` (assets_rs) + `db_user` (sistem-user), PostgreSQL 17.
 > **Dokumen induk:** [PLAN-SINKRONISASI-USER-UNIT.md](PLAN-SINKRONISASI-USER-UNIT.md)
 > **Task board:** [TASKS-SINKRONISASI-USER-UNIT.md](TASKS-SINKRONISASI-USER-UNIT.md)
@@ -8,16 +8,31 @@
 
 ---
 
+## 0. Ringkasan Revisi
+
+Versi pertama desain ini membaca `db_user.users`/`units` secara **live** lewat koneksi
+`shared`. Itu dibatalkan karena:
+
+1. Tidak ada integritas referensial (PIC/handover hanya menyimpan angka tanpa FK).
+2. Setiap render halaman aset menambah query lintas database.
+3. Filter/laporan PIC harus resolve ID dulu (tidak bisa join).
+4. `import_batches`, `pic_aliases`, dan handover menyimpan ID user yang tak bisa divalidasi DB.
+
+**Keputusan final (D1 revisi):** tabel `users` dan `units` di `db_asset` adalah **replika**
+dari `sistem-user`, diisi oleh command `php artisan users:sync`. PIC dan handover memakai
+**FK lokal** ke `db_asset.users` / `db_asset.units`.
+
+---
+
 ## 1. Prinsip
 
-1. `db_user` adalah **satu-satunya sumber data** untuk `users` dan `units`.
-2. `db_asset` tetap menjadi database domain aset: `fixed_assets`, master aset, import, role/permission, PIC alias, dan serah terima.
-3. Tidak ada job copy/sync. `assets_rs` membaca `db_user.users`/`units` secara **live** melalui koneksi `shared`.
-4. Tidak ada foreign key lintas database. Integritas dijaga oleh:
-   - validasi aplikasi ke koneksi `shared`,
-   - command pemeriksaan/orphan cleanup,
-   - snapshot nama/unit di riwayat serah terima.
-5. Perubahan user/unit di `sistem-user` langsung terlihat di `assets_rs` tanpa lag.
+1. **Sumber kebenaran tetap `db_user`.** User/unit dibuat dan diubah di aplikasi `sistem-user`.
+2. **`db_asset.users` dan `db_asset.units` adalah replika**, bukan tabel yang dikelola manual.
+3. **Sinkronisasi satu arah** `db_user` → `db_asset` lewat command `users:sync` (idempoten).
+4. **PIC dipilih dari tabel user aset** (`db_asset.users`), dengan FK lokal.
+5. **Role aset tetap lokal** (`users.role_id` → `roles` → `role_permission`); tidak ada di sumber.
+6. **Password lokal tidak ditimpa** oleh sinkronisasi sampai cutover auth (B2).
+7. **Koneksi `shared` hanya dipakai command sinkronisasi**; runtime aplikasi tidak menyentuh `db_user`.
 
 ---
 
@@ -31,161 +46,157 @@
           │                               │
           │ default                       │ default
           ▼                               ▼
-   ┌──────────────┐                ┌──────────────┐
-   │   db_user    │                │   db_asset   │
-   │  public      │◄───────────────│  fixed_assets│
-   │  users       │  connection    │  roles       │
-   │  units       │  "shared"      │  permissions │
-   │  activity... │  (read-only)   │  user_roles  │
-   └──────────────┘                │  pic_aliases │
-                                   │  handovers   │
-                                   └──────────────┘
+   ┌──────────────┐   users:sync   ┌──────────────────┐
+   │   db_user    │ ──────────────▶│    db_asset      │
+   │  users       │   (read-only)  │  users (replika) │
+   │  units       │                │  units (replika) │
+   └──────────────┘                │  fixed_assets    │
+                                   │  asset_handovers │
+                                   │  pic_aliases     │
+                                   │  roles/perms     │
+                                   └──────────────────┘
 ```
-
-Koneksi:
 
 | Koneksi | Database | Dipakai untuk |
 |---|---|---|
-| `pgsql` (default) | `db_asset` | aset, master, role, permission, import, session, cache, queue |
-| `shared` | `db_user` | `users`, `units` (read-only dari sisi assets_rs) |
+| `pgsql` (default) | `db_asset` | **semua** operasi runtime: user, unit, aset, handover, role, import, session |
+| `shared` | `db_user` | **hanya** `UserSyncService` (command `users:sync`) |
 
 ---
 
-## 3. Konfigurasi
+## 3. Skema Replika
 
-### 3.1 `config/database.php`
+### 3.1 `db_asset.units`
 
-Tambahkan koneksi `shared`:
-
-```php
-'shared' => [
-    'driver' => 'pgsql',
-    'host' => env('SHARED_DB_HOST', '127.0.0.1'),
-    'port' => env('SHARED_DB_PORT', '5432'),
-    'database' => env('SHARED_DB_DATABASE', 'db_user'),
-    'username' => env('SHARED_DB_USERNAME', 'postgres'),
-    'password' => env('SHARED_DB_PASSWORD', ''),
-    'charset' => 'utf8',
-    'prefix' => '',
-    'prefix_indexes' => true,
-    'search_path' => 'public',
-    'sslmode' => 'prefer',
-],
+```sql
+CREATE TABLE units (
+    id            bigserial PRIMARY KEY,      -- sama dengan db_user.units.id
+    kode_unit     varchar(255) NOT NULL UNIQUE,
+    nama_unit     varchar(255) NOT NULL,
+    deskripsi_unit text NULL,
+    status_unit   varchar(255) NOT NULL DEFAULT 'aktif',
+    created_at    timestamp NULL,
+    updated_at    timestamp NULL
+);
 ```
 
-### 3.2 `.env` assets_rs
+### 3.2 `db_asset.users` (kolom tambahan)
 
-```env
-APP_NAME="Assets RS"
+```sql
+ALTER TABLE users
+    ADD COLUMN nama_lengkap varchar(255) NULL AFTER name,
+    ADD COLUMN nip          varchar(255) NULL AFTER nama_lengkap,
+    ADD COLUMN unit_id      bigint NULL REFERENCES units(id) ON DELETE SET NULL,
+    ADD COLUMN synced_at    timestamp NULL;
 
-# Database aset (default)
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=db_asset
-DB_USERNAME=postgres
-DB_PASSWORD=
-
-# Database user/unit (shared, read-only)
-SHARED_DB_HOST=127.0.0.1
-SHARED_DB_PORT=5432
-SHARED_DB_DATABASE=db_user
-SHARED_DB_USERNAME=postgres
-SHARED_DB_PASSWORD=
-
-# Pisahkan cookie/cache dari sistem-user
-SESSION_COOKIE=assets_rs_session
-CACHE_PREFIX=assets_rs
+CREATE INDEX users_nip_index ON users (nip);
 ```
 
-### 3.3 Rekomendasi hak akses database
+Kolom lama dipertahankan:
 
-Idealnya `assets_rs` memakai dua user database:
+| Kolom | Peran setelah revisi |
+|---|---|
+| `name` | Diisi ulang dari `nama_lengkap` (kompatibilitas view/lama) |
+| `username`, `email` | Replika dari sumber; unik |
+| `password` | **Lokal**. Tidak ditimpa saat sync; user baru diberi password acak |
+| `role_id` | **Lokal**. FK ke `roles`; tidak ada di sumber |
+| `synced_at` | Jejak sinkronisasi terakhir |
 
-| Koneksi | User | Hak |
-|---|---|---|
-| default | `assets_app` | owner/full di `db_asset` |
-| shared | `assets_shared_ro` | `CONNECT` ke `db_user`, `USAGE` schema `public`, `SELECT` hanya `users`, `units` |
+### 3.3 FK lokal
 
-Jika masih memakai `postgres`, aplikasi tetap berjalan, tetapi prinsip least privilege belum diterapkan.
+```sql
+-- PIC aset
+ALTER TABLE fixed_assets
+    ADD CONSTRAINT fixed_assets_pic_user_id_foreign
+    FOREIGN KEY (pic_user_id) REFERENCES users(id) ON DELETE SET NULL;
 
-### 3.4 Session/cookie
+-- Serah terima
+ALTER TABLE asset_handovers
+    ADD FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    ADD FOREIGN KEY (to_user_id)   REFERENCES users(id) ON DELETE SET NULL,
+    ADD FOREIGN KEY (from_unit_id) REFERENCES units(id) ON DELETE SET NULL,
+    ADD FOREIGN KEY (to_unit_id)   REFERENCES units(id) ON DELETE SET NULL,
+    ADD FOREIGN KEY (created_by)   REFERENCES users(id) ON DELETE SET NULL,
+    ADD FOREIGN KEY (updated_by)   REFERENCES users(id) ON DELETE SET NULL;
 
-Karena kedua aplikasi biasanya diakses dari host yang sama (beda port), cookie session wajib berbeda:
-
-```env
-# assets_rs
-SESSION_COOKIE=assets_rs_session
-CACHE_PREFIX=assets_rs
-
-# sistem-user
-SESSION_COOKIE=sistem_user_session
-CACHE_PREFIX=sistem_user
+-- Mapping PIC
+ALTER TABLE pic_aliases
+    ADD FOREIGN KEY (user_id)     REFERENCES users(id) ON DELETE SET NULL,
+    ADD FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL;
 ```
 
-`assets_rs` tetap memakai tabel `sessions` di `db_asset`; `sistem-user` memakai `sessions` di `db_user`.
+### 3.4 Tabel yang dihapus
+
+| Objek | Alasan |
+|---|---|
+| `user_roles` | Redundan; role aset disimpan di `users.role_id` |
+| `App\Models\UserRole` | Tidak dipakai lagi |
+| `Database\Seeders\UserRoleSeeder` | Tidak dipakai lagi |
+| `App\Models\SharedUser`, `App\Models\SharedUnit` | Diganti `User`/`Unit` lokal |
+| `App\Rules\ExistsInSharedUsers` | Diganti `exists:users,id` |
 
 ---
 
-## 4. Tahapan Implementasi
+## 4. Sinkronisasi (`users:sync`)
 
-Opsi B dikerjakan dua tahap agar login admin tidak langsung terputus.
+### 4.1 Perilaku
 
-### Tahap B1 — Shared lookup, PIC, dan serah terima
+```powershell
+php artisan users:sync --dry-run   # hitung perubahan, tanpa menulis
+php artisan users:sync             # tulis ke db_asset
+```
 
-Tujuan: user/unit sudah dibaca dari `db_user` untuk fitur aset, tetapi login `assets_rs` masih memakai mekanisme lama sampai role matrix siap.
+| Aspek | Perilaku |
+|---|---|
+| Arah | `db_user` → `db_asset` (satu arah) |
+| Kunci | `id` (ID disalin apa adanya agar referensi antar-aplikasi konsisten) |
+| Unit | `updateOrCreate` berdasarkan `id` |
+| User | `updateOrCreate` berdasarkan `id` |
+| Password | **Tidak disentuh** untuk user yang sudah ada; user baru diberi password acak |
+| Role | **Tidak disentuh**; user baru mendapat role default `user` |
+| User hilang di sumber | **Tidak dihapus**; hanya dilaporkan (`users_missing`) |
+| Idempoten | Ya — dijalankan dua kali berturut-turut menghasilkan 0 perubahan |
+| Transaksi | Satu transaksi untuk seluruh batch |
+| Sequence | Setelah sync, `users_id_seq`/`units_id_seq` dinaikkan ke `MAX(id)` (PostgreSQL) |
 
-1. Tambah koneksi `shared` dan env.
-2. Buat `SharedUser` dan `SharedUnit` (model read-only ke `db_user`).
-3. Buat endpoint pencarian user untuk picker PIC.
-4. Tambah `fixed_assets.pic_user_id` (bigint, index, tanpa FK).
-5. Tambah relasi `picUser()` dan accessor `pic_display`.
-6. Buat `pic_aliases`, `PicMappingService`, command mapping.
-7. Buat `asset_handovers` (user/unit ID bigint tanpa FK, snapshot nama).
-8. Update form/index/show aset + fitur serah terima.
-9. Test PIC dan handover.
-10. Login masih lokal; role aset masih memakai `users.role_id` lokal.
+### 4.2 Output
 
-### Tahap B2 — Cutover auth dan role aset
+```text
++-------+------+------------+-------+---------------------+
+| Tabel | Baru | Diperbarui | Tetap | Tidak ada di sumber |
++-------+------+------------+-------+---------------------+
+| units | 55   | 0          | 0     | -                   |
+| users | 330  | 1          | 0     | 0                   |
++-------+------+------------+-------+---------------------+
+```
 
-Tujuan: `assets_rs` login memakai `db_user.users`; role aset memakai pivot `user_roles`.
+### 4.3 Kapan dijalankan
 
-1. Buat tabel `user_roles` dan model `UserRole`.
-2. Map admin `public.users` ke role `admin` aset.
-3. Ubah `App\Models\User` ke koneksi `shared`; accessor `name` → `nama_lengkap`; relasi `unit`.
-4. Ubah `hasPermission()`/`hasRole()` memakai pivot lokal + cache per request.
-5. Hapus/ubah `Role::users()` yang masih mengasumsikan `users.role_id`.
-6. Hapus register dan CRUD user lokal; ganti dengan daftar user shared + assign role.
-7. Drop FK `import_batches_user_id_foreign`; `import_batches.user_id` menjadi referensi shared user tanpa FK.
-8. Pisahkan session/cookie/cache.
-9. Buat command pemeriksaan orphan.
-10. Test login sample user, user tanpa role, dan rollback.
+- Setelah ada penambahan/perubahan/penonaktifan user di `sistem-user`.
+- Disarankan terjadwal harian (mis. `Schedule::command('users:sync')->dailyAt('02:00')`).
+- Sebelum go-live atau setelah import user massal.
 
-> **Catatan:** Jangan menjalankan B2 sebelum ada user admin shared dengan password yang diketahui dan role `admin` sudah dipetakan. Jika tidak, aplikasi bisa terkunci.
+### 4.4 Catatan penting
+
+- **Jangan** membuat/menghapus user lewat UI `assets_rs` — perubahan akan tertimpa atau
+  membuat data tidak sinkron. `UserController` hanya mengatur `role_id`.
+- Sinkronisasi **tidak menghapus** user yang hilang agar riwayat aset/handover tidak rusak.
+  Jika perlu, nonaktifkan di sumber dan tangani manual.
+- ID user **wajib** sama antar database. Jangan pernah `TRUNCATE users` di `db_asset`
+  lalu biarkan sequence berjalan sendiri.
 
 ---
 
-## 5. Model dan Auth (target B2)
+## 5. Model
 
 ### 5.1 `App\Models\User`
 
 ```php
-namespace App\Models;
-
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-
 class User extends Authenticatable
 {
-    use Notifiable;
-
-    protected $connection = 'shared';
-    protected $table = 'users';
-
     protected $fillable = [
-        'nama_lengkap', 'nip', 'username', 'email', 'password', 'unit_id',
+        'name', 'nama_lengkap', 'nip', 'username', 'email',
+        'password', 'role_id', 'unit_id', 'synced_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -195,459 +206,322 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'synced_at' => 'datetime',
         ];
     }
 
-    public function getNameAttribute(): string
+    public function getDisplayNameAttribute(): string
     {
-        return $this->nama_lengkap ?? '';
+        return $this->nama_lengkap ?: ($this->name ?? '');
     }
 
-    public function unit(): BelongsTo
-    {
-        return $this->belongsTo(Unit::class, 'unit_id');
-    }
+    public function unit(): BelongsTo { return $this->belongsTo(Unit::class, 'unit_id'); }
+    public function role(): BelongsTo { return $this->belongsTo(Role::class); }
 
-    public function assetRoleAssignments(): HasMany
-    {
-        return $this->hasMany(UserRole::class, 'user_id');
-    }
-
-    public function hasRole(string $role): bool
-    {
-        $roleIds = $this->assetRoleAssignments()->pluck('role_id');
-        return Role::whereIn('id', $roleIds)->where('name', $role)->exists();
-    }
-
-    public function hasPermission(string $permission): bool
-    {
-        if ($this->permissionCache !== null) {
-            return in_array($permission, $this->permissionCache, true);
-        }
-
-        $roleIds = $this->assetRoleAssignments()->pluck('role_id');
-
-        $this->permissionCache = $roleIds->isEmpty()
-            ? []
-            : Permission::query()
-                ->join('role_permission', 'permissions.id', '=', 'role_permission.permission_id')
-                ->whereIn('role_permission.role_id', $roleIds)
-                ->pluck('permissions.name')
-                ->all();
-
-        return in_array($permission, $this->permissionCache, true);
-    }
+    public function hasRole($role): bool { /* null-safe, string atau Role */ }
+    public function hasPermission($permission): bool { /* null-safe via role */ }
 }
 ```
 
-Catatan:
-- `UserRole`, `Role`, `Permission` berada di koneksi default `db_asset`.
-- `$this->assetRoleAssignments()` adalah `hasMany` dari parent shared ke child default; query pivot berjalan di `db_asset`.
-- `permissionCache` adalah properti instance (bukan static) agar aman per request/user.
-- Jangan memakai `$user->assetRoles()->sync()` karena Eloquent dapat menulis pivot ke koneksi parent. Gunakan `UserRole::where('user_id', ...)->delete()` + insert/upsert di koneksi default.
+`display_name` adalah satu-satunya cara membaca nama user di view/PDF agar konsisten.
 
 ### 5.2 `App\Models\Unit`
 
 ```php
 class Unit extends Model
 {
-    protected $connection = 'shared';
-    protected $table = 'units';
+    protected $fillable = ['kode_unit', 'nama_unit', 'deskripsi_unit', 'status_unit'];
 
-    protected $fillable = [
-        'kode_unit', 'nama_unit', 'deskripsi_unit', 'status_unit',
-    ];
-
-    public function members(): HasMany
-    {
-        return $this->hasMany(User::class, 'unit_id');
-    }
+    public function users(): HasMany { return $this->hasMany(User::class, 'unit_id'); }
+    public function scopeActive($query) { return $query->where('status_unit', 'aktif'); }
 }
 ```
 
-### 5.3 `App\Models\UserRole`
+### 5.3 Relasi aset & handover
 
 ```php
-class UserRole extends Model
-{
-    protected $table = 'user_roles';
-    protected $fillable = ['user_id', 'role_id'];
-}
-```
-
-### 5.4 `Role` dan `Permission`
-
-- `Role::permissions()` tetap `belongsToMany` di `db_asset`.
-- `Role::users()` yang lama (`hasMany(User::class)` → `users.role_id`) **harus dihapus** karena `db_user.users` tidak punya `role_id`.
-- Ganti dengan:
-
-```php
-public function userRoles(): HasMany
-{
-    return $this->hasMany(UserRole::class, 'role_id');
-}
-```
-
-Untuk menampilkan user per role:
-
-```php
-$userIds = $role->userRoles()->pluck('user_id');
-$users = User::whereIn('id', $userIds)->get();
-```
-
-### 5.5 Validasi exists lintas koneksi
-
-Rule `exists:users,id` akan mencari di `db_asset`, bukan `db_user`. Buat custom rule:
-
-```php
-use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Support\Facades\DB;
-
-class ExistsInSharedUsers implements ValidationRule
-{
-    public function validate(string $attribute, mixed $value, Closure $fail): void
-    {
-        $exists = DB::connection('shared')
-            ->table('users')
-            ->where('id', $value)
-            ->exists();
-
-        if (! $exists) {
-            $fail('User tidak ditemukan di database user.');
-        }
-    }
-}
-```
-
-Dipakai untuk `pic_user_id`, `to_user_id`, dan `verified_by`.
-
-### 5.6 Login dan user management
-
-- `AuthController::login` tetap mencari `User` (sekarang shared) berdasarkan username/email dan `Hash::check`.
-- `showRegister`/`register` dihapus; user hanya dibuat di `sistem-user`.
-- `UserController` diganti `AssetUserController`:
-  - `index`: daftar user shared + unit + role aset.
-  - `edit`: form assign role.
-  - `update`: sync `user_roles` lewat `UserRole` (bukan `sync()` relasi).
-  - Tidak ada create/delete user.
-- `User` tanpa role: `hasPermission()` mengembalikan `false`, sidebar tetap dirender, tidak error 500.
-
----
-
-## 6. PIC Linkage
-
-### 6.1 Skema
-
-Di `db_asset.fixed_assets`:
-
-```sql
-ALTER TABLE fixed_assets ADD COLUMN pic_user_id bigint NULL;
-CREATE INDEX fixed_assets_pic_user_id_index ON fixed_assets (pic_user_id);
--- Tidak ada FK ke db_user.users
-```
-
-Kolom `pic` (varchar) tetap dipertahankan sebagai:
-- fallback untuk 2.611 aset tanpa PIC,
-- snapshot teks asli,
-- cadangan jika user dihapus/tidak ditemukan.
-
-### 6.2 Relasi model
-
-```php
+// FixedAsset
 public function picUser(): BelongsTo
 {
-    return $this->belongsTo(SharedUser::class, 'pic_user_id');
+    return $this->belongsTo(User::class, 'pic_user_id');
 }
 
 public function getPicDisplayAttribute(): string
 {
-    return $this->picUser?->nama_lengkap ?: ($this->pic ?: '-');
+    return $this->picUser?->display_name ?: ($this->pic ?: '-');
 }
+
+// AssetHandover
+public function fromUser(): BelongsTo  { return $this->belongsTo(User::class, 'from_user_id'); }
+public function toUser(): BelongsTo    { return $this->belongsTo(User::class, 'to_user_id'); }
+public function fromUnit(): BelongsTo  { return $this->belongsTo(Unit::class, 'from_unit_id'); }
+public function toUnit(): BelongsTo    { return $this->belongsTo(Unit::class, 'to_unit_id'); }
+public function creator(): BelongsTo   { return $this->belongsTo(User::class, 'created_by'); }
 ```
 
-`SharedUser` (tahap B1) membaca `db_user.users`; pada B2 relasi diarahkan ke `User` shared.
+---
 
-### 6.3 Pencarian user untuk picker
+## 6. Validasi
 
-Endpoint:
-
-```text
-GET /lookup/users?q=...
-```
-
-Query ke `shared`:
+Karena semua tabel berada di `db_asset`, validasi memakai rule bawaan:
 
 ```php
-SharedUser::with('unit')
-    ->where(function ($q) use ($search) {
-        $q->where('nama_lengkap', 'ilike', "%{$search}%")
-          ->orWhere('nip', 'ilike', "%{$search}%")
-          ->orWhere('username', 'ilike', "%{$search}%");
-    })
-    ->orderBy('nama_lengkap')
-    ->limit(20)
-    ->get(['id', 'nama_lengkap', 'nip', 'username', 'unit_id']);
+'pic_user_id' => 'nullable|integer|exists:users,id',
+'to_user_id'  => ['required', 'integer', 'exists:users,id'],
+'user_id'     => ['nullable', 'integer', 'exists:users,id'],
 ```
 
-Response: `id`, `text` (nama + unit), `nip`, `unit`.
+Tidak ada lagi custom rule lintas koneksi. `ON DELETE SET NULL` pada FK menjadi jaring
+pengaman terakhir bila user benar-benar dihapus dari `db_asset.users`.
 
-### 6.4 Mapping PIC lama
+---
 
-Tabel `db_asset.pic_aliases`:
+## 7. Pencarian User (picker PIC)
+
+Endpoint `GET /lookup/users?q=...` mencari di `db_asset.users`:
+
+```php
+$query = User::query()->with('unit:id,kode_unit,nama_unit');
+LikeSearch::any($query, ['nama_lengkap', 'nip', 'username', 'email'], $search);
+$users = $query->orderBy('nama_lengkap')->limit(20)->get([...]);
+```
+
+`LikeSearch` memakai `LOWER(kolom) LIKE ?` agar portabel (PostgreSQL produksi, SQLite test).
+Response berisi `id`, `text` (nama + unit), `nama_lengkap`, `nip`, `username`, `unit_id`, `unit`.
+
+---
+
+## 8. PIC Linkage
+
+### 8.1 Kolom
+
+`fixed_assets.pic_user_id` — FK ke `users.id`, `ON DELETE SET NULL`.
+
+Kolom `pic` (varchar) tetap dipertahankan sebagai:
+- fallback untuk 1.215 aset yang PIC-nya masih teks,
+- snapshot teks asli,
+- cadangan bila `pic_user_id` null.
+
+### 8.2 Mapping PIC lama (`pic_aliases`)
 
 | Kolom | Tipe | Catatan |
 |---|---|---|
-| `id` | bigserial | PK |
 | `alias` | varchar(255) unique | teks PIC asli |
-| `normalized_alias` | varchar(255) index | hasil normalisasi; **tidak unique** karena varian teks dapat menyatu |
-| `user_id` | bigint null | ID `db_user.users`, tanpa FK |
+| `normalized_alias` | varchar(255) index | **tidak unique** (varian teks bisa menyatu) |
+| `user_id` | bigint null | FK `users.id` |
 | `status` | varchar(20) | `pending`, `mapped`, `ignored` |
 | `confidence` | numeric(5,4) | 0–1 |
 | `notes` | text | catatan review |
-| `verified_by` | bigint null | ID user shared, tanpa FK |
+| `verified_by` | bigint null | FK `users.id` |
 | `verified_at` | timestamp | — |
 
-> **Catatan implementasi:** `normalized_alias` tidak diberi unique constraint karena data nyata memiliki varian seperti `Umar / Anshar IT` dan `Umar/Anshar IT` yang normalisasinya sama. Keunikan dijaga pada kolom `alias`.
-
 Alur:
-1. Import 93 alias dari `pic-mapping-template.csv`.
-2. Auto-suggest 20 kandidat kuat, 42 review, 29 belum cocok, 2 ignored.
-3. Reviewer memverifikasi; isi `user_id`/`ignored`.
-4. `assets:map-pic --apply` mengisi `fixed_assets.pic_user_id` berdasarkan alias `mapped`.
-5. `pic` asli tidak diubah.
+1. `assets:import-pic-aliases` → 93 alias `pending`.
+2. User mereview di menu **Mapping PIC** (`/pic-aliases`): pilih user atau `ignored`.
+3. `assets:map-pic --dry-run` → cek jumlah.
+4. `assets:map-pic --apply` → isi `fixed_assets.pic_user_id` dari alias `mapped`.
+5. Kolom `pic` tidak diubah.
 
-### 6.5 Filter PIC
+### 8.3 Filter PIC
 
-Karena tidak bisa join lintas database:
+Karena satu database, filter bisa langsung memakai kolom:
 
-1. Cari user di `shared` berdasarkan nama/unit → `$userIds`.
-2. `FixedAsset::whereIn('pic_user_id', $userIds)`.
-3. Untuk filter "belum terhubung": `whereNull('pic_user_id')->whereNotNull('pic')`.
+```php
+// terhubung
+$query->whereNotNull('pic_user_id');
 
-Jangan memakai `whereHas('picUser', ...)` untuk filter yang kompleks; eager load `picUser.unit` hanya untuk display.
+// belum terhubung
+$query->whereNull('pic_user_id')->whereNotNull('pic')->where('pic', '<>', '');
+```
 
-### 6.6 Orphan cleanup
-
-Command `assets:check-shared-users`:
-
-- Ambil semua ID user shared (chunk).
-- Bandingkan dengan:
-  - `user_roles.user_id`
-  - `fixed_assets.pic_user_id`
-  - `pic_aliases.user_id` / `verified_by`
-  - `asset_handovers.from_user_id` / `to_user_id`
-  - `import_batches.user_id`
-- Laporkan ID yang tidak ada.
-- `--fix`:
-  - `fixed_assets.pic_user_id = NULL` (fallback ke `pic`),
-  - hapus `user_roles` yatim,
-  - `pic_aliases.user_id = NULL` + status `pending`,
-  - handover: **jangan hapus**; `from_pic_name`/`to_pic_name` adalah snapshot. ID boleh tetap sebagai referensi historis.
-
-Jalankan manual setelah ada perubahan user besar, atau schedule harian.
+Eager load `picUser.unit` hanya untuk tampilan.
 
 ---
 
-## 7. Serah Terima
+## 9. Serah Terima
 
-### 7.1 Skema `db_asset.asset_handovers`
+### 9.1 Skema `asset_handovers`
 
 | Kolom | Tipe | Catatan |
 |---|---|---|
-| `id` | bigserial | PK |
 | `fixed_asset_id` | bigint | FK `fixed_assets`, restrict |
-| `document_number` | varchar(100) unique | `BAST/YYYY/0001` |
+| `document_number` | varchar(100) unique | `BAST/YYYY/NNNN` |
 | `handover_date` | date | wajib |
-| `from_user_id` | bigint null | ID shared, tanpa FK |
-| `from_pic_name` | varchar(255) | snapshot |
-| `from_unit_id` | bigint null | snapshot unit |
-| `to_user_id` | bigint null | ID shared, tanpa FK |
+| `from_user_id` | bigint null | FK `users.id` |
+| `from_pic_name` | varchar(255) null | snapshot |
+| `from_unit_id` | bigint null | FK `units.id` |
+| `to_user_id` | bigint null | FK `users.id` |
 | `to_pic_name` | varchar(255) | snapshot wajib |
-| `to_unit_id` | bigint null | snapshot unit |
-| `location_id` | bigint null | FK lokal |
-| `condition_id` | bigint null | FK lokal |
-| `status_id` | bigint null | FK lokal |
+| `to_unit_id` | bigint null | FK `units.id` |
+| `location_id`, `condition_id`, `status_id` | bigint null | FK master aset |
 | `notes` | text | — |
 | `attachment_path` | varchar(500) | opsional |
 | `status` | varchar(20) | `draft`, `completed`, `cancelled` |
-| `created_by` | bigint null | ID shared |
-| `updated_by` | bigint null | ID shared |
-| `created_at`, `updated_at`, `deleted_at` | timestamp | — |
+| `created_by`, `updated_by` | bigint null | FK `users.id` |
 
-Sequence nomor dokumen:
+Nomor dokumen:
 
 ```sql
 CREATE SEQUENCE asset_handover_number_seq START 1;
--- service: BAST/YYYY/ + lpad(nextval(...), 4, '0')
 ```
 
-### 7.2 Alur service
+Service memakai `nextval()` di PostgreSQL; untuk driver lain (test SQLite) memakai
+`MAX(document_number)` agar test suite tetap jalan.
+
+### 9.2 Alur service
 
 ```php
-DB::transaction(function () use ($asset, $data) {
-    $locked = FixedAsset::whereKey($asset->id)->lockForUpdate()->firstOrFail();
+return DB::transaction(function () use ($asset, $data, $actorId) {
+    $locked   = FixedAsset::whereKey($asset->getKey())->lockForUpdate()->firstOrFail();
+    $fromUser = $locked->picUser;
+    $toUser   = User::with('unit')->find($data['to_user_id']);
 
-    $fromUser = $locked->picUser;                 // query shared
-    $toUser = SharedUser::with('unit')->find($data['to_user_id']);
-
-    if (! $toUser) {
-        throw ValidationException::withMessages([
-            'to_user_id' => 'User PIC baru tidak ditemukan.',
-        ]);
-    }
-
-    if ($fromUser && $fromUser->id === $toUser->id) {
-        throw ValidationException::withMessages([
-            'to_user_id' => 'PIC baru tidak boleh sama dengan PIC lama.',
-        ]);
-    }
+    // tolak user tidak ada / PIC sama
+    $toName = mb_substr($toUser->display_name, 0, 255);
 
     $handover = AssetHandover::create([
-        'fixed_asset_id' => $locked->id,
-        'document_number' => $documentNumber,
-        'handover_date' => $data['handover_date'],
-        'from_user_id' => $fromUser?->id,
-        'from_pic_name' => $fromUser?->nama_lengkap ?: $locked->pic,
-        'from_unit_id' => $fromUser?->unit_id,
-        'to_user_id' => $toUser->id,
-        'to_pic_name' => $toUser->nama_lengkap,
-        'to_unit_id' => $toUser->unit_id,
-        'location_id' => $data['location_id'] ?? null,
-        'condition_id' => $data['condition_id'] ?? null,
-        'status_id' => $data['status_id'] ?? null,
-        'notes' => $data['notes'] ?? null,
-        'status' => 'completed',
-        'created_by' => auth()->id(),
+        'fixed_asset_id'  => $locked->id,
+        'document_number' => $this->nextDocumentNumber($data['handover_date']),
+        'handover_date'   => $data['handover_date'],
+        'from_user_id'    => $fromUser?->id,
+        'from_pic_name'   => $fromUser ? mb_substr($fromUser->display_name, 0, 255) : $locked->pic,
+        'from_unit_id'    => $fromUser?->unit_id,
+        'to_user_id'      => $toUser->id,
+        'to_pic_name'     => $toName,
+        'to_unit_id'      => $toUser->unit_id,
+        'status'          => AssetHandover::STATUS_COMPLETED,
+        'created_by'      => $actorId ?? auth()->id(),
+        // location/condition/status/notes/attachment...
     ]);
 
-    $locked->update([
-        'pic_user_id' => $toUser->id,
-        'pic' => $toUser->nama_lengkap,
-    ]);
+    $locked->update(['pic_user_id' => $toUser->id, 'pic' => $toName]);
+
+    return $handover;
 });
 ```
 
-Catatan:
-- Transaksi hanya mencakup `db_asset`. User divalidasi ke `shared` sebelum/selama transaksi; tidak ada atomicity lintas database.
-- `from_pic_name` dan `to_pic_name` adalah snapshot; riwayat tetap terbaca jika user dihapus.
-- Untuk aset tanpa PIC lama, `from_user_id`/`from_pic_name` null dan handover tetap diizinkan.
-- Jangan mengandalkan FK untuk mencegah PIC baru invalid; validasi custom rule wajib.
+Karena semua tabel ada di `db_asset`, seluruh operasi **atomik** (tidak ada lagi
+perbedaan antara validasi user dan penulisan).
 
-### 7.3 UI
+### 9.3 UI
 
-- `fixed-assets/{asset}/handovers` — riwayat.
-- `fixed-assets/{asset}/handovers/create` — form.
-- `handovers/{handover}` — detail.
-- `handovers/{handover}/print` — berita acara HTML + `window.print()`.
-- Section riwayat di `fixed-assets/show.blade.php`.
-- Permission: `menu_handovers`, `view_handovers`, `manage_handovers`.
+- `fixed-assets/{asset}/handovers` — riwayat
+- `fixed-assets/{asset}/handovers/create` — form
+- `handovers/{handover}` — detail
+- `handovers/{handover}/print` — berita acara HTML + `window.print()`
+- Section riwayat di `fixed-assets/show.blade.php`
+- Permission: `manage_fixed_assets` (tidak ada permission baru)
 
 ---
 
-## 8. Import
+## 10. Login & User Management
 
-- `DataFilterService`/`ImportService` memakai `PicMappingService` untuk resolve `pic` → `pic_user_id`.
-- Jika PIC tidak cocok: simpan `pic`, `pic_user_id = null`, catat warning; jangan gagal baris.
-- Import tidak membuat user baru.
-- Pada B2, `import_batches.user_id` harus menjadi shared user ID:
-  - drop FK `import_batches_user_id_foreign`;
-  - `ImportBatch::user()` tetap `belongsTo(User::class)`, sekarang shared.
-- Batch lama dengan `user_id = 1` tetap valid selama ID 1 ada di `db_user` (saat ini Administrator).
+### 10.1 Login (masih lokal, B1)
+
+`AuthService::attempt()` mencari user di `db_asset.users` berdasarkan `username` atau `email`,
+lalu `Hash::check` ke `password` lokal.
+
+- Registrasi publik **dihapus** (`/register` → 404).
+- User non-admin hasil sync belum bisa login (password acak) sampai cutover B2.
+- Admin lokal (`id = 1`) tetap bisa login; password **tidak** diubah oleh sync.
+
+### 10.2 User management
+
+`UserController` hanya:
+
+| Method | Perilaku |
+|---|---|
+| `index` | Daftar user replika + filter (cari, unit, role) + statistik sync |
+| `edit` | Form **role saja**; data induk read-only |
+| `update` | Hanya menulis `role_id` |
+| `create`/`store`/`destroy` | Route dihapus; permintaan diarahkan ke pesan "kelola di sistem-user" |
 
 ---
 
-## 9. Konsistensi dan Sinkronisasi
-
-Tidak ada job sinkronisasi. Yang ada:
+## 11. Konsistensi
 
 | Kejadian | Efek |
 |---|---|
-| User baru di `sistem-user` | langsung muncul di picker PIC (query shared) |
-| Nama user diubah | tampilan PIC berubah; snapshot handover lama tetap |
-| Unit user diubah | unit PIC berubah; snapshot handover lama tetap |
-| User dihapus | `pic_user_id` perlu dibersihkan; handover tetap punya snapshot |
-| Role diubah di assets_rs | berlaku pada request berikutnya; cache per request |
+| User baru di `sistem-user` | Belum terlihat di `assets_rs` sampai `users:sync` dijalankan |
+| Nama/unit user diubah | Terlihat setelah `users:sync`; snapshot handover lama tetap |
+| User dihapus di `db_asset` | FK `ON DELETE SET NULL` mengosongkan PIC; snapshot handover tetap |
+| Role diubah di `assets_rs` | Berlaku pada request berikutnya; **tidak** tertimpa sync |
+| Password diubah di `assets_rs` | **Tidak** tertimpa sync |
 
-Pemeriksaan:
-- `assets:check-shared-users` — orphan ID.
-- Query manual:
-  ```sql
-  -- db_asset: hitung PIC yang terhubung
-  SELECT count(*) FILTER (WHERE pic_user_id IS NOT NULL) AS terhubung,
-         count(*) FILTER (WHERE pic_user_id IS NULL AND btrim(coalesce(pic,'')) <> '') AS belum_terhubung
-  FROM fixed_assets;
-  ```
-- Validasi aplikasi setiap kali menyimpan PIC/handover.
+Pemeriksaan berkala:
 
----
+```sql
+-- user lokal yang tidak ada di sumber (dilaporkan command)
+SELECT count(*) FROM users WHERE synced_at IS NULL;
 
-## 10. Testing
-
-### B1
-
-- `SharedUser` mengembalikan 331 user; `SharedUnit` 55 unit.
-- Picker PIC mencari berdasarkan nama/NIP/username.
-- Simpan aset dengan `pic_user_id` valid.
-- Simpan aset dengan `pic_user_id` tidak valid → ditolak.
-- Handover mengisi snapshot lama/baru dan mengubah PIC aset.
-- Handover aset tanpa PIC lama berhasil.
-- Handover ke PIC yang sama ditolak.
-- Print berita acara menampilkan data benar.
-
-### B2
-
-- Login user shared (sample 10 user) berhasil.
-- User tanpa role tidak error; menu terbatas.
-- Assign role via `AssetUserController` tersimpan di `user_roles`.
-- `hasPermission` membaca pivot; tidak query `users.role_id`.
-- `import_batches` bisa dibuat dengan user shared (FK sudah drop).
-- Session `assets_rs` dan `sistem-user` tidak saling menimpa.
-- Rollback ke auth lokal terbukti.
+-- PIC terhubung vs belum
+SELECT count(*) FILTER (WHERE pic_user_id IS NOT NULL) AS terhubung,
+       count(*) FILTER (WHERE pic_user_id IS NULL AND btrim(coalesce(pic,'')) <> '') AS belum
+FROM fixed_assets;
+```
 
 ---
 
-## 11. Risiko Opsi B
+## 12. Testing
+
+Suite berjalan di SQLite in-memory (`php artisan test`), 30 test / 58 assertion:
+
+- `tests/Unit/PicNameNormalizerTest.php` — 13 kasus normalisasi.
+- `tests/Feature/LocalUserArchitectureTest.php` — 15 test:
+  - validasi `pic_user_id` terhadap `users` lokal (valid lolos, invalid ditolak),
+  - relasi `picUser`/`unit` + accessor `pic_display`,
+  - fallback teks PIC lama,
+  - handover: snapshot lama/baru, perpindahan PIC, PIC sama ditolak, user tidak ada ditolak,
+  - alias PIC hanya bisa `mapped` ke user lokal + apply ke aset legacy,
+  - login lokal berhasil/gagal,
+  - `/register` tidak tersedia,
+  - halaman users hanya menampilkan replika,
+  - create user via UI ditolak,
+  - lookup user mengembalikan unit,
+  - seeder hanya membuat role `admin`/`user`.
+
+Portabilitas test dijaga oleh:
+- guard `DB::getDriverName()` di migration legacy PostgreSQL-only,
+- fallback nomor dokumen handover untuk non-PostgreSQL,
+- `App\Support\LikeSearch` untuk pencarian case-insensitive.
+
+---
+
+## 13. Risiko & Mitigasi
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| User dihapus → ID yatim | PIC/handover menunjuk user yang tidak ada | Validasi aplikasi + cleanup command + snapshot nama |
-| Tidak ada FK | Integritas lemah | Custom rule, command harian, test |
-| Tidak bisa join | Filter/laporan PIC lebih rumit | Resolve ID user dulu, `whereIn` |
-| `Role::users()` lama error | Halaman role/user rusak | Hapus/ubah relasi saat B2 |
-| `import_batches` FK ke user lokal | Import gagal setelah auth shared | Drop FK saat B2 |
-| Login admin terkunci | Tidak bisa masuk | Jangan B2 sebelum admin shared + role siap |
-| Session cookie bentrok | Saling logout | `SESSION_COOKIE` berbeda |
-| Dua database backup | Operasional | Backuprutin + monitoring |
+| Lupa menjalankan `users:sync` | User/unit baru tidak muncul | Jadwalkan harian + tampilkan `synced_at` di UI users |
+| ID user berbeda antar DB | PIC/handover menunjuk user salah | ID disalin apa adanya; jangan reset sequence sumber |
+| User dihapus di sumber | Replika masih ada (tidak dihapus) | Command melaporkan `users_missing`; tindakan manual |
+| Password user hasil sync acak | User non-admin belum bisa login | Disengaja sampai cutover B2 |
+| Dua sumber data saat transisi | Perubahan role/password bisa tertimpa bila sync salah | Sync **tidak** menyentuh `password` dan `role_id` |
+| `users.name` dan `nama_lengkap` tidak sinkron | Tampilan ganda | Sync mengisi keduanya; view memakai `display_name` |
 
 ---
 
-## 12. Kapan Pindah ke Opsi A
+## 14. Kapan Pindah ke Opsi A (satu database)
 
 Pertimbangkan Opsi A jika:
 
-- jumlah aset/user terus bertambah dan laporan lintas user/aset makin kompleks;
-- integritas FK menjadi kebutuhan audit wajib;
-- ada jendela downtime yang disetujui;
-- ingin satu backup dan satu sumber data penuh.
+- integritas FK lintas aplikasi menjadi kebutuhan audit wajib;
+- laporan lintas user/aset makin kompleks;
+- ada jendela downtime yang disetujui.
 
-Migrasi B → A tidak membuang data:
-- `pic_user_id` tinggal dijadikan FK ke `public.users`;
-- `user_roles` tinggal diberi FK;
-- `asset_handovers` tinggal diberi FK;
-- tabel aset dipindahkan ke schema `assets`;
-- `assets_rs` diarahkan ke `db_user` dengan `search_path=assets,public`.
+Migrasi replika → satu database tidak membuang data: tabel `users`/`units` lokal cukup
+di-drop, lalu `assets_rs` diarahkan ke `db_user` dengan `search_path=assets,public`.
 
 ---
 
-## 13. Keputusan yang Masih Dibutuhkan
+## 15. Keputusan
 
 | ID | Keputusan | Status |
 |---|---|---|
-| D1 | Opsi B | ✅ APPROVED 2026-12-03 |
-| D2 | Pemilik review 93 PIC | ⛔ OPEN |
-| D3 | Role matrix (admin/asset_manager/viewer) | ⛔ OPEN |
-| D4 | Scope handover MVP (single asset, print HTML, lampiran) | ⛔ OPEN |
-| D5 | PIC hanya berubah lewat handover? | ⛔ OPEN |
-| D6 | Jadwal cutover B2, staging, UAT | ⛔ OPEN |
-| D7 | Nama schema (tidak relevan untuk B; hanya untuk A) | ⛔ OPEN |
+| D1 | **Replika tabel** user/unit via `users:sync`; PIC FK lokal | ✅ DECIDED 2026-12-03 (revisi) |
+| D2 | User mereview 93 alias PIC lewat `/pic-aliases` | ✅ DECIDED 2026-12-03 |
+| D3 | Role hanya `admin` dan `user`; disimpan di `users.role_id` | ✅ DECIDED 2026-12-03 |
+| D4 | Handover MVP: satu aset per dokumen + cetak HTML | ✅ DECIDED 2026-12-03 |
+| D5 | PIC hanya berubah lewat handover | ✅ DECIDED 2026-12-03 |
+| D6 | B1 dulu; cutover auth B2 ditunda | ✅ DECIDED 2026-12-03 |
+| D7 | Nama schema (tidak relevan) | ⚪ N/A |
+| D8 | Pembersihan master status/kondisi legacy | ⛔ OPEN |

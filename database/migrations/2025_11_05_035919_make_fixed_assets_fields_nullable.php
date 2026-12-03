@@ -19,7 +19,7 @@ return new class extends Migration
             $table->date('efektif_mulai')->nullable()->change();
             $table->string('lokasi')->nullable()->change();
             $table->string('pic')->nullable()->change();
-            
+
             // Note: kode tetap unique tapi bisa nullable untuk auto-generation
             // Unique constraint sudah ada, jadi hanya ubah ke nullable
             $table->string('kode')->nullable()->change();

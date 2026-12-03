@@ -10,11 +10,11 @@ class CheckPermission
 {
     public function handle(Request $request, Closure $next, $permission)
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect('/login');
         }
 
-        if (!Auth::user()->hasPermission($permission)) {
+        if (! Auth::user()->hasPermission($permission)) {
             abort(403, 'Unauthorized action.');
         }
 

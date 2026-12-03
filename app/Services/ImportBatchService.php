@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Models\ImportBatch;
 use App\Models\ImportLog;
+use Exception;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Exception;
 
 class ImportBatchService
 {
@@ -18,12 +18,12 @@ class ImportBatchService
     {
         // Validate file
         $this->validateFile($file);
-        
+
         // Store file
         $originalFilename = $file->getClientOriginalName();
-        $storedFilename = 'imports/' . Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $storedFilename = 'imports/'.Str::uuid().'.'.$file->getClientOriginalExtension();
         $file->storeAs('', $storedFilename);
-        
+
         // Create batch record
         $batch = ImportBatch::create([
             'user_id' => $userId,
@@ -33,7 +33,7 @@ class ImportBatchService
             'status' => 'pending',
             'total_rows' => 0,
         ]);
-        
+
         return $batch;
     }
 
@@ -44,14 +44,14 @@ class ImportBatchService
     {
         $allowedExtensions = ['xlsx', 'xls', 'csv'];
         $extension = strtolower($file->getClientOriginalExtension());
-        
-        if (!in_array($extension, $allowedExtensions)) {
-            throw new Exception("Invalid file type. Allowed types: " . implode(', ', $allowedExtensions));
+
+        if (! in_array($extension, $allowedExtensions)) {
+            throw new Exception('Invalid file type. Allowed types: '.implode(', ', $allowedExtensions));
         }
-        
+
         // Check file size (max 10MB)
         if ($file->getSize() > 10 * 1024 * 1024) {
-            throw new Exception("File size exceeds 10MB limit");
+            throw new Exception('File size exceeds 10MB limit');
         }
     }
 
@@ -61,21 +61,21 @@ class ImportBatchService
     public function updateBatchStatus(ImportBatch $batch, string $status, ?array $summary = null): ImportBatch
     {
         $updateData = ['status' => $status];
-        
-        if ($status === 'processing' && !$batch->started_at) {
+
+        if ($status === 'processing' && ! $batch->started_at) {
             $updateData['started_at'] = now();
         }
-        
+
         if (in_array($status, ['completed', 'failed', 'cancelled'])) {
             $updateData['completed_at'] = now();
         }
-        
+
         if ($summary) {
             $updateData['import_summary'] = $summary;
         }
-        
+
         $batch->update($updateData);
-        
+
         return $batch->fresh();
     }
 
@@ -88,7 +88,7 @@ class ImportBatchService
             'mapping_config' => $mappingConfig,
             'status' => 'mapping',
         ]);
-        
+
         return $batch->fresh();
     }
 
@@ -122,7 +122,7 @@ class ImportBatchService
             $validatedData['errors'] ?? [],
             $validatedData['duplicates'] ?? []
         );
-        
+
         foreach ($allData as $item) {
             ImportLog::create([
                 'import_batch_id' => $batch->id,
@@ -135,7 +135,7 @@ class ImportBatchService
                 'existing_record_id' => $item['existing_record_id'] ?? null,
             ]);
         }
-        
+
         // Update batch totals
         $batch->update([
             'total_rows' => count($allData),
@@ -172,13 +172,13 @@ class ImportBatchService
      */
     protected function calculateDuration(ImportBatch $batch): ?string
     {
-        if (!$batch->started_at) {
+        if (! $batch->started_at) {
             return null;
         }
-        
+
         $end = $batch->completed_at ?? now();
         $diff = $batch->started_at->diff($end);
-        
+
         if ($diff->h > 0) {
             return $diff->format('%h jam %i menit');
         } elseif ($diff->i > 0) {
@@ -209,7 +209,7 @@ class ImportBatchService
         if (Storage::exists($batch->stored_filename)) {
             Storage::delete($batch->stored_filename);
         }
-        
+
         // Delete batch (logs will be cascade deleted)
         return $batch->delete();
     }
@@ -220,9 +220,9 @@ class ImportBatchService
     public function cancelBatch(ImportBatch $batch): ImportBatch
     {
         if ($batch->isProcessing()) {
-            throw new Exception("Cannot cancel batch while processing");
+            throw new Exception('Cannot cancel batch while processing');
         }
-        
+
         return $this->updateBatchStatus($batch, 'cancelled');
     }
 
@@ -231,10 +231,10 @@ class ImportBatchService
      */
     public function retryBatch(ImportBatch $batch): ImportBatch
     {
-        if (!$batch->isFailed()) {
-            throw new Exception("Can only retry failed batches");
+        if (! $batch->isFailed()) {
+            throw new Exception('Can only retry failed batches');
         }
-        
+
         // Reset counters
         $batch->update([
             'status' => 'pending',
@@ -245,10 +245,10 @@ class ImportBatchService
             'started_at' => null,
             'completed_at' => null,
         ]);
-        
+
         // Delete old logs
         ImportLog::where('import_batch_id', $batch->id)->delete();
-        
+
         return $batch->fresh();
     }
 }

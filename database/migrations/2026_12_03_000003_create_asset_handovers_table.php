@@ -53,12 +53,18 @@ return new class extends Migration
         });
 
         // Nomor dokumen global: BAST/YYYY/0001.
-        DB::statement('CREATE SEQUENCE IF NOT EXISTS asset_handover_number_seq START 1');
+        // Sequence hanya ada di PostgreSQL; test SQLite memakai MAX(document_number).
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('CREATE SEQUENCE IF NOT EXISTS asset_handover_number_seq START 1');
+        }
     }
 
     public function down(): void
     {
-        DB::statement('DROP SEQUENCE IF EXISTS asset_handover_number_seq');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('DROP SEQUENCE IF EXISTS asset_handover_number_seq');
+        }
+
         Schema::dropIfExists('asset_handovers');
     }
 };

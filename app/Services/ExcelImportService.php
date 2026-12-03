@@ -2,18 +2,19 @@
 
 namespace App\Services;
 
+use App\Models\FixedAsset;
 use App\Models\ImportBatch;
 use App\Models\ImportLog;
-use App\Models\FixedAsset;
+use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
-use Exception;
 
 class ExcelImportService
 {
     protected DataFilterService $filterService;
+
     protected ImportBatchService $batchService;
 
     public function __construct(DataFilterService $filterService, ImportBatchService $batchService)
@@ -31,13 +32,13 @@ class ExcelImportService
             $filePath = Storage::path($batch->stored_filename);
             $spreadsheet = IOFactory::load($filePath);
             $worksheet = $spreadsheet->getActiveSheet();
-            
+
             // Get first row as headers
             $headers = [];
             $firstRow = $worksheet->getRowIterator(1, 1)->current();
             $cellIterator = $firstRow->getCellIterator();
             $cellIterator->setIterateOnlyExistingCells(false);
-            
+
             foreach ($cellIterator as $cell) {
                 // Get calculated value if it's a formula, otherwise get the raw value
                 try {
@@ -46,7 +47,7 @@ class ExcelImportService
                     // If calculation fails, fallback to raw value
                     $value = $cell->getValue();
                 }
-                
+
                 if ($value !== null && $value !== '') {
                     $headers[] = [
                         'excel_column' => $cell->getColumn(),
@@ -55,10 +56,10 @@ class ExcelImportService
                     ];
                 }
             }
-            
+
             return $headers;
         } catch (Exception $e) {
-            throw new Exception("Failed to detect headers: " . $e->getMessage());
+            throw new Exception('Failed to detect headers: '.$e->getMessage());
         }
     }
 
@@ -95,7 +96,7 @@ class ExcelImportService
             'serial_number' => 'serial_number',
             'pic' => 'pic',
             'harus_dicek_fisik' => 'harus_dicek_fisik',
-            
+
             // Alternative names
             'nama' => 'nama_fixed_asset',
             'name' => 'nama_fixed_asset',
@@ -117,8 +118,9 @@ class ExcelImportService
             'purchase order' => 'po',
             'purchase_order' => 'po',
         ];
-        
+
         $normalized = strtolower(trim($excelHeader));
+
         return $mappings[$normalized] ?? null;
     }
 
@@ -131,22 +133,22 @@ class ExcelImportService
             $filePath = Storage::path($batch->stored_filename);
             $spreadsheet = IOFactory::load($filePath);
             $worksheet = $spreadsheet->getActiveSheet();
-            
+
             $mappingConfig = $batch->mapping_config ?? [];
             $data = [];
             $rowIndex = 1; // Start from 1 (header row)
-            
+
             foreach ($worksheet->getRowIterator(2) as $row) { // Skip header row
                 $rowIndex++;
                 $cellIterator = $row->getCellIterator();
                 $cellIterator->setIterateOnlyExistingCells(false);
-                
+
                 $rowData = [];
                 $mappedData = [];
-                
+
                 foreach ($cellIterator as $cell) {
                     $column = $cell->getColumn();
-                    
+
                     // Get calculated value if it's a formula, otherwise get the raw value
                     try {
                         $value = $cell->getCalculatedValue();
@@ -154,10 +156,10 @@ class ExcelImportService
                         // If calculation fails, fallback to raw value
                         $value = $cell->getValue();
                     }
-                    
+
                     // Store original data
                     $rowData[$column] = $value;
-                    
+
                     // Map to database field if configured
                     if (isset($mappingConfig[$column])) {
                         $dbField = $mappingConfig[$column];
@@ -166,9 +168,9 @@ class ExcelImportService
                         }
                     }
                 }
-                
+
                 // Skip empty rows
-                if (!empty(array_filter($mappedData))) {
+                if (! empty(array_filter($mappedData))) {
                     $data[] = [
                         'row_index' => $rowIndex,
                         'row_data' => $rowData,
@@ -176,10 +178,10 @@ class ExcelImportService
                     ];
                 }
             }
-            
+
             return $data;
         } catch (Exception $e) {
-            throw new Exception("Failed to read Excel data: " . $e->getMessage());
+            throw new Exception('Failed to read Excel data: '.$e->getMessage());
         }
     }
 
@@ -191,44 +193,48 @@ class ExcelImportService
         if ($value === null || $value === '') {
             return null;
         }
-        
+
         // Date fields
         if (in_array($field, ['efektif_mulai'])) {
             if (is_numeric($value)) {
                 // Excel date serial number
                 $date = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value);
+
                 return $date->format('Y-m-d');
             }
+
             return date('Y-m-d', strtotime($value));
         }
-        
+
         // Numeric fields - taksiran_umur (years)
         if (in_array($field, ['taksiran_umur'])) {
-            if (!is_numeric($value)) {
+            if (! is_numeric($value)) {
                 return null;
             }
             // Round first to avoid decimal issues, then convert to int
             $numericValue = floatval($value);
             // Ensure positive value and reasonable range (1-100 years)
             $rounded = round(abs($numericValue));
-            return ($rounded >= 1 && $rounded <= 100) ? (int)$rounded : null;
+
+            return ($rounded >= 1 && $rounded <= 100) ? (int) $rounded : null;
         }
-        
+
         // Nilai awal - handle negative values
         if ($field === 'nilai_awal') {
-            if (!is_numeric($value)) {
+            if (! is_numeric($value)) {
                 return null;
             }
             // Convert negative to positive (absolute value)
             $numericValue = floatval($value);
+
             return abs($numericValue);
         }
-        
+
         // Boolean fields
         if (in_array($field, ['harus_dicek_fisik'])) {
             return filter_var($value, FILTER_VALIDATE_BOOLEAN);
         }
-        
+
         return trim($value);
     }
 
@@ -240,15 +246,15 @@ class ExcelImportService
         $validData = [];
         $errorData = [];
         $duplicateData = [];
-        
+
         foreach ($data as $item) {
             $rowIndex = $item['row_index'];
             $mappedData = $item['mapped_data'];
-            
+
             // Validate required fields
             $errors = $this->filterService->validateRequiredFields($mappedData);
-            
-            if (!empty($errors)) {
+
+            if (! empty($errors)) {
                 $errorData[] = [
                     'row_index' => $rowIndex,
                     'row_data' => $item['row_data'],
@@ -256,12 +262,13 @@ class ExcelImportService
                     'errors' => $errors,
                     'status' => 'error',
                 ];
+
                 continue;
             }
-            
+
             // Check for duplicates
             $duplicateCheck = $this->filterService->checkDuplicate($mappedData);
-            
+
             if ($duplicateCheck['is_duplicate']) {
                 $duplicateData[] = [
                     'row_index' => $rowIndex,
@@ -271,9 +278,10 @@ class ExcelImportService
                     'existing_record_id' => $duplicateCheck['existing_id'],
                     'status' => 'duplicate',
                 ];
+
                 continue;
             }
-            
+
             $validData[] = [
                 'row_index' => $rowIndex,
                 'row_data' => $item['row_data'],
@@ -281,7 +289,7 @@ class ExcelImportService
                 'status' => 'valid',
             ];
         }
-        
+
         return [
             'valid' => $validData,
             'errors' => $errorData,
@@ -298,25 +306,25 @@ class ExcelImportService
         $failedCount = 0;
         $updatedCount = 0;
         $results = [];
-        
+
         $totalRows = count($validData);
-        \Log::info("Starting import process", [
+        \Log::info('Starting import process', [
             'batch_id' => $batch->id,
             'total_rows' => $totalRows,
-            'action' => $action
+            'action' => $action,
         ]);
-        
+
         foreach ($validData as $index => $item) {
             // Use individual transaction for each row to prevent cascading failures
             DB::beginTransaction();
-            
+
             try {
                 $mappedData = $item['mapped_data'];
-                
+
                 // Check if this is an update action and item has existing_record_id
                 $isUpdate = false;
                 $existingAsset = null;
-                
+
                 if ($action === 'update' && isset($item['existing_record_id'])) {
                     $existingAsset = FixedAsset::find($item['existing_record_id']);
                     $isUpdate = true;
@@ -328,16 +336,16 @@ class ExcelImportService
                         $isUpdate = true;
                     }
                 }
-                
+
                 if ($isUpdate && $existingAsset) {
                     // Update existing record
                     // Preserve kode and kode_manual from existing record
                     $mappedData['kode'] = $existingAsset->kode;
                     $mappedData['kode_manual'] = $existingAsset->kode_manual;
-                    
+
                     // Resolve foreign keys and set defaults
                     $resolvedData = $this->filterService->resolveForeignKeys($mappedData);
-                    
+
                     $existingAsset->update($resolvedData);
                     $updatedCount++;
                     $status = 'updated';
@@ -348,20 +356,20 @@ class ExcelImportService
                     if (empty($mappedData['kode'])) {
                         $mappedData['kode'] = $this->generateUniqueKode();
                     }
-                    
+
                     // Auto-generate kode_manual if not provided (must be unique)
                     if (empty($mappedData['kode_manual'])) {
                         $mappedData['kode_manual'] = $this->generateUniqueKodeManual();
                     }
-                    
+
                     // Resolve foreign keys and set defaults
                     $resolvedData = $this->filterService->resolveForeignKeys($mappedData);
-                    
+
                     $asset = FixedAsset::create($resolvedData);
                     $successCount++;
                     $status = 'imported';
                 }
-                
+
                 // Log success
                 $logData = [
                     'import_batch_id' => $batch->id,
@@ -371,41 +379,41 @@ class ExcelImportService
                     'status' => $status,
                     'processed_at' => now(),
                 ];
-                
+
                 // Add duplicate info if this was an update
                 if ($status === 'updated' && $existingAsset) {
                     $logData['existing_record_id'] = $existingAsset->id;
                     $logData['duplicate_key'] = $item['duplicate_key'] ?? 'auto-detected';
                 }
-                
+
                 ImportLog::create($logData);
-                
+
                 DB::commit();
-                
+
                 $results[] = [
                     'row_index' => $item['row_index'],
                     'status' => 'success',
                     'id' => $asset->id,
                 ];
-                
+
                 // Log progress every 100 rows
                 if (($index + 1) % 100 === 0) {
                     $progress = round((($index + 1) / $totalRows) * 100, 2);
-                    \Log::info("Import progress", [
+                    \Log::info('Import progress', [
                         'batch_id' => $batch->id,
                         'processed' => $index + 1,
                         'total' => $totalRows,
-                        'progress' => $progress . '%',
+                        'progress' => $progress.'%',
                         'success' => $successCount,
                         'updated' => $updatedCount,
-                        'failed' => $failedCount
+                        'failed' => $failedCount,
                     ]);
                 }
-                
+
             } catch (Exception $e) {
                 DB::rollBack();
                 $failedCount++;
-                
+
                 // Log error in separate transaction
                 try {
                     DB::beginTransaction();
@@ -423,7 +431,7 @@ class ExcelImportService
                     DB::rollBack();
                     // If logging fails, continue with next record
                 }
-                
+
                 $results[] = [
                     'row_index' => $item['row_index'],
                     'status' => 'failed',
@@ -431,16 +439,16 @@ class ExcelImportService
                 ];
             }
         }
-        
+
         // Log final summary
-        \Log::info("Import process completed", [
+        \Log::info('Import process completed', [
             'batch_id' => $batch->id,
             'total_processed' => count($validData),
             'success' => $successCount,
             'failed' => $failedCount,
-            'updated' => $updatedCount
+            'updated' => $updatedCount,
         ]);
-        
+
         // Update batch statistics in final transaction
         try {
             DB::beginTransaction();
@@ -457,7 +465,7 @@ class ExcelImportService
             DB::rollBack();
             // Continue even if batch update fails
         }
-        
+
         return [
             'success' => true,
             'success_count' => $successCount,
@@ -474,12 +482,12 @@ class ExcelImportService
     {
         $prefix = 'FA';
         $date = date('Ymd');
-        
+
         // Get last kode for today
-        $lastAsset = FixedAsset::where('kode', 'like', $prefix . $date . '%')
+        $lastAsset = FixedAsset::where('kode', 'like', $prefix.$date.'%')
             ->orderBy('kode', 'desc')
             ->first();
-        
+
         if ($lastAsset) {
             // Extract sequence number and increment
             $lastSequence = (int) substr($lastAsset->kode, -4);
@@ -487,11 +495,11 @@ class ExcelImportService
         } else {
             $newSequence = 1;
         }
-        
+
         // Format: FA20250105-0001
-        return $prefix . $date . '-' . str_pad($newSequence, 4, '0', STR_PAD_LEFT);
+        return $prefix.$date.'-'.str_pad($newSequence, 4, '0', STR_PAD_LEFT);
     }
-    
+
     /**
      * Generate unique kode_manual for fixed asset
      */
@@ -499,12 +507,12 @@ class ExcelImportService
     {
         $prefix = 'FAM';
         $date = date('Ymd');
-        
+
         // Get last kode_manual for today
-        $lastAsset = FixedAsset::where('kode_manual', 'like', $prefix . $date . '%')
+        $lastAsset = FixedAsset::where('kode_manual', 'like', $prefix.$date.'%')
             ->orderBy('kode_manual', 'desc')
             ->first();
-        
+
         if ($lastAsset) {
             // Extract sequence number and increment
             $lastSequence = (int) substr($lastAsset->kode_manual, -4);
@@ -512,8 +520,8 @@ class ExcelImportService
         } else {
             $newSequence = 1;
         }
-        
+
         // Format: FAM20250108-0001
-        return $prefix . $date . '-' . str_pad($newSequence, 4, '0', STR_PAD_LEFT);
+        return $prefix.$date.'-'.str_pad($newSequence, 4, '0', STR_PAD_LEFT);
     }
 }

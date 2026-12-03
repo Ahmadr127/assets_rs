@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('fixed_assets', function (Blueprint $table) {
             // Drop unique constraint from kode
             $table->dropUnique('fixed_assets_kode_unique');
-            
+
             // Add unique constraint to kode_manual
             $table->unique('kode_manual', 'fixed_assets_kode_manual_unique');
         });
@@ -28,7 +28,7 @@ return new class extends Migration
         Schema::table('fixed_assets', function (Blueprint $table) {
             // Drop unique constraint from kode_manual
             $table->dropUnique('fixed_assets_kode_manual_unique');
-            
+
             // Restore unique constraint to kode
             $table->unique('kode', 'fixed_assets_kode_unique');
         });

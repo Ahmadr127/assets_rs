@@ -12,8 +12,16 @@ class Role extends Model
     protected $fillable = [
         'name',
         'display_name',
-        'description'
+        'description',
     ];
+
+    /**
+     * Cache nama permission per instance agar sidebar yang memanggil
+     * `hasPermission()` berkali-kali tidak memindai koleksi berulang.
+     *
+     * @var array<int, string>|null
+     */
+    private ?array $permissionNames = null;
 
     public function users()
     {
@@ -28,8 +36,17 @@ class Role extends Model
     public function hasPermission($permission)
     {
         if (is_string($permission)) {
-            return $this->permissions->contains('name', $permission);
+            return in_array($permission, $this->permissionNames(), true);
         }
-        return !!$permission->intersect($this->permissions)->count();
+
+        return (bool) $permission->intersect($this->permissions)->count();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function permissionNames(): array
+    {
+        return $this->permissionNames ??= $this->permissions->pluck('name')->all();
     }
 }

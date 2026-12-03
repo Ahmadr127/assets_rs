@@ -4,13 +4,13 @@ namespace App\Exports;
 
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ImportLogsExport implements FromCollection, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class ImportLogsExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     protected Collection $logs;
 
@@ -87,11 +87,12 @@ class ImportLogsExport implements FromCollection, WithHeadings, WithMapping, Wit
             $formatted = [];
             foreach ($errors as $field => $messages) {
                 if (is_array($messages)) {
-                    $formatted[] = "$field: " . implode(', ', $messages);
+                    $formatted[] = "$field: ".implode(', ', $messages);
                 } else {
                     $formatted[] = "$field: $messages";
                 }
             }
+
             return implode('; ', $formatted);
         }
 

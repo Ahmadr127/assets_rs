@@ -17,7 +17,7 @@ class QueueHelper
      */
     public static function requiresWorker(): bool
     {
-        return !self::isSync();
+        return ! self::isSync();
     }
 
     /**
@@ -38,11 +38,11 @@ class QueueHelper
             // cPanel specific
             isset($_SERVER['cPanel']),
             // Limited shell access
-            !function_exists('proc_open'),
+            ! function_exists('proc_open'),
             // Common shared hosting paths
             strpos(__DIR__, '/home/') === 0,
             // No supervisor/systemd
-            !file_exists('/etc/supervisor/supervisord.conf'),
+            ! file_exists('/etc/supervisor/supervisord.conf'),
         ];
 
         return in_array(true, $indicators, true);
@@ -79,7 +79,7 @@ class QueueHelper
             'redis' => 'Import menggunakan Redis queue (pastikan queue worker berjalan)',
         ];
 
-        return $messages[$driver] ?? 'Queue driver: ' . $driver;
+        return $messages[$driver] ?? 'Queue driver: '.$driver;
     }
 
     /**

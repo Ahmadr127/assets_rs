@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\LikeSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,16 +19,7 @@ class UserLookupController extends Controller
 
         $query = User::query()->with('unit:id,kode_unit,nama_unit');
 
-        if ($search !== '') {
-            $like = '%'.$search.'%';
-
-            $query->where(function ($query) use ($like) {
-                $query->where('nama_lengkap', 'ilike', $like)
-                    ->orWhere('nip', 'ilike', $like)
-                    ->orWhere('username', 'ilike', $like)
-                    ->orWhere('email', 'ilike', $like);
-            });
-        }
+        LikeSearch::any($query, ['nama_lengkap', 'nip', 'username', 'email'], $search);
 
         $users = $query
             ->orderBy('nama_lengkap')

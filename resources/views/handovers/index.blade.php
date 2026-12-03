@@ -24,7 +24,7 @@
         <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500">PIC Saat Ini</p>
             <p class="mt-1 text-lg font-semibold text-gray-900">{{ $fixedAsset->pic_display }}</p>
-            <p class="text-sm text-gray-500">{{ $fixedAsset->picUser?->unit?->nama_unit ?? ($fixedAsset->pic_user_id ? 'User shared' : 'Belum terhubung ke user') }}</p>
+            <p class="text-sm text-gray-500">{{ $fixedAsset->picUser?->unit?->nama_unit ?? ($fixedAsset->pic_user_id ? 'User aset' : 'Belum terhubung ke user') }}</p>
         </div>
         <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Total Dokumen</p>

@@ -1,10 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 return new class extends Migration
 {
@@ -34,7 +31,7 @@ return new class extends Migration
         foreach ($assets as $asset) {
             // Location
             $locationId = null;
-            if (!empty($asset->lokasi)) {
+            if (! empty($asset->lokasi)) {
                 $existing = DB::table('locations')->where('name', $asset->lokasi)->first();
                 if ($existing) {
                     $locationId = $existing->id;
@@ -51,7 +48,7 @@ return new class extends Migration
 
             // Status
             $statusId = null;
-            if (!empty($asset->status)) {
+            if (! empty($asset->status)) {
                 $status = DB::table('asset_statuses')->where('slug', $asset->status)->first();
                 if ($status) {
                     $statusId = $status->id;
@@ -60,7 +57,7 @@ return new class extends Migration
 
             // Condition
             $conditionId = null;
-            if (!empty($asset->kondisi)) {
+            if (! empty($asset->kondisi)) {
                 $cond = DB::table('asset_conditions')->where('slug', $asset->kondisi)->first();
                 if ($cond) {
                     $conditionId = $cond->id;
@@ -69,7 +66,7 @@ return new class extends Migration
 
             // Vendor
             $vendorId = null;
-            if (!empty($asset->vendor)) {
+            if (! empty($asset->vendor)) {
                 $vendor = DB::table('vendors')->where('name', $asset->vendor)->first();
                 $vendorId = $vendor ? $vendor->id : DB::table('vendors')->insertGetId([
                     'name' => $asset->vendor,
@@ -84,7 +81,7 @@ return new class extends Migration
 
             // Brand
             $brandId = null;
-            if (!empty($asset->brand)) {
+            if (! empty($asset->brand)) {
                 $brand = DB::table('brands')->where('name', $asset->brand)->first();
                 $brandId = $brand ? $brand->id : DB::table('brands')->insertGetId([
                     'name' => $asset->brand,
@@ -97,7 +94,7 @@ return new class extends Migration
 
             // Asset type (from tipe_fixed_asset)
             $typeId = null;
-            if (!empty($asset->tipe_fixed_asset)) {
+            if (! empty($asset->tipe_fixed_asset)) {
                 $type = DB::table('asset_types')->where('name', $asset->tipe_fixed_asset)->first();
                 $typeId = $type ? $type->id : DB::table('asset_types')->insertGetId([
                     'name' => $asset->tipe_fixed_asset,

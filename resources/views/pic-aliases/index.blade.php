@@ -7,7 +7,7 @@
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Mapping PIC</h1>
-            <p class="mt-1 text-sm text-gray-600">Hubungkan teks PIC lama ke user dari database sistem-user.</p>
+            <p class="mt-1 text-sm text-gray-600">Hubungkan teks PIC lama ke user dari tabel user aset (replika sistem-user).</p>
         </div>
         <form action="{{ route('pic-aliases.apply') }}" method="POST" onsubmit="return confirm('Terapkan semua alias berstatus mapped ke data aset? Tindakan ini hanya mengisi pic_user_id, teks PIC lama tidak diubah.')">
             @csrf

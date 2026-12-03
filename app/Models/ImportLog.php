@@ -66,7 +66,7 @@ class ImportLog extends Model
     // Helper methods
     public function hasErrors(): bool
     {
-        return $this->status === 'error' && !empty($this->errors);
+        return $this->status === 'error' && ! empty($this->errors);
     }
 
     public function isDuplicate(): bool

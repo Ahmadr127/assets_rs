@@ -92,7 +92,7 @@ class PrintFormat extends Model
     {
         $labelWidthMm = $this->getWidthMm();
         $labelHeightMm = $this->getHeightMm();
-        
+
         // For small labels, use more aggressive sizing
         // For large labels, use conservative sizing
         if ($labelHeightMm <= 25) {
@@ -102,7 +102,7 @@ class PrintFormat extends Model
             // Large labels: QR = 70% of height
             $qrSizeMm = $labelHeightMm * 0.70;
         }
-        
+
         return round($qrSizeMm, 2);
     }
 
@@ -113,7 +113,7 @@ class PrintFormat extends Model
     public function getProportionalFontNameSize(): float
     {
         $labelHeightMm = $this->getHeightMm();
-        
+
         // Adaptive font scaling based on label height
         if ($labelHeightMm <= 20) {
             // Very small labels (5x2cm): 6pt
@@ -128,7 +128,7 @@ class PrintFormat extends Model
             // Large labels (6x5cm): 10pt
             $fontSize = 10;
         }
-        
+
         return (float) $fontSize;
     }
 
@@ -136,6 +136,7 @@ class PrintFormat extends Model
     {
         // Code size = 80% of name size (closer to name size for readability)
         $nameSize = $this->getProportionalFontNameSize();
+
         return round($nameSize * 0.8, 1);
     }
 
@@ -145,7 +146,7 @@ class PrintFormat extends Model
     public function getProportionalMarginMm(): float
     {
         $labelHeightMm = $this->getHeightMm();
-        
+
         // Smaller labels = smaller margins
         if ($labelHeightMm <= 20) {
             return 0.5; // Very small labels: minimal margin
@@ -162,7 +163,7 @@ class PrintFormat extends Model
     public function getLabelPaddingMm(): float
     {
         $labelHeightMm = $this->getHeightMm();
-        
+
         if ($labelHeightMm <= 20) {
             return 1; // Very small: 1mm padding
         } elseif ($labelHeightMm <= 30) {
@@ -171,14 +172,14 @@ class PrintFormat extends Model
             return 2; // Large: 2mm
         }
     }
-    
+
     /**
      * Get gap between QR and text area
      */
     public function getContentGapMm(): float
     {
         $labelHeightMm = $this->getHeightMm();
-        
+
         if ($labelHeightMm <= 20) {
             return 1; // Very small: 1mm gap
         } elseif ($labelHeightMm <= 30) {
@@ -198,13 +199,13 @@ class PrintFormat extends Model
         $qrSizeMm = $this->getProportionalQrSizeMm();
         $qrPaddingMm = $this->getProportionalMarginMm();
         $gapMm = $this->getContentGapMm();
-        
+
         // Total QR box width = QR + padding on both sides
         $qrBoxMm = $qrSizeMm + ($qrPaddingMm * 2);
-        
+
         // Text width = Label - (label padding × 2) - QR box - gap
         $textWidth = $labelWidthMm - ($paddingMm * 2) - $qrBoxMm - $gapMm;
-        
+
         return max(5, $textWidth); // Minimum 5mm for text
     }
 }

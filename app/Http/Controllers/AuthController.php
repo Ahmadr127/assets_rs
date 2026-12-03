@@ -2,88 +2,50 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Models\Role;
+use App\Http\Requests\LoginRequest;
+use App\Http\Responses\AuthResponse;
+use App\Services\AuthService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\View\View;
 
+/**
+ * Login lokal memakai tabel users aset (replika sistem-user).
+ *
+ * Registrasi publik dihapus: user hanya dibuat di aplikasi sistem-user lalu
+ * disinkronkan lewat `php artisan users:sync`.
+ */
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function __construct(
+        private readonly AuthService $auth,
+        private readonly AuthResponse $response,
+    ) {}
+
+    public function showLogin(): View
     {
-        return view('auth.login');
+        return $this->response->loginForm();
     }
 
-    public function showRegister()
+    public function login(LoginRequest $request): RedirectResponse
     {
-        $roles = Role::all();
-        return view('auth.register', compact('roles'));
-    }
+        $this->auth->attempt(
+            $request->validated(),
+            $request->boolean('remember')
+        );
 
-    public function login(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'login' => 'required|string',
-            'password' => 'required'
-        ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        // Determine if login is email or username
-        $loginType = filter_var($request->login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-        
-        // Find user by email or username
-        $user = User::where($loginType, $request->login)->first();
-
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return back()->withErrors([
-                'login' => 'Email/Username atau password salah.',
-            ])->withInput();
-        }
-
-        // Manual login
-        Auth::login($user, $request->filled('remember'));
         $request->session()->regenerate();
-        
-        return redirect()->intended('/dashboard');
+
+        return $this->response->loggedIn();
     }
 
-    public function register(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'username' => 'required|string|max:255|unique:users',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'role_id' => 'required|exists:roles,id'
-        ]);
+        $this->auth->logout();
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        $user = User::create([
-            'name' => $request->name,
-            'username' => $request->username,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role_id' => $request->role_id
-        ]);
-
-        Auth::login($user);
-
-        return redirect('/dashboard');
-    }
-
-    public function logout(Request $request)
-    {
-        Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/login');
+
+        return $this->response->loggedOut();
     }
 }

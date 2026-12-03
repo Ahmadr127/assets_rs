@@ -2,15 +2,15 @@
 
 namespace Database\Seeders;
 
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 
 class PrintFormatSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * 
+     *
      * NOTE: Seeder database hanya berisi base values untuk configuration.
      * Actual sizing calculations are PROPORTIONAL dan di-generate oleh PrintFormat model:
      * - getProportionalQrSizeMm() - Calculate QR size based on label dimensions

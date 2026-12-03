@@ -180,7 +180,7 @@
                         :text="old('pic_user_id_text', '')"
                         placeholder="Cari nama, NIP, atau username..."
                     />
-                    <p class="mt-1 text-xs text-gray-500">PIC terhubung ke user sistem-user (db_user).</p>
+                    <p class="mt-1 text-xs text-gray-500">PIC dipilih dari tabel user aset (replika sistem-user).</p>
                 </div>
             </div>
 

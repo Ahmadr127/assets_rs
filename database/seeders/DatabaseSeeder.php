@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
 
         // Create admin user
         $adminRole = \App\Models\Role::where('name', 'admin')->first();
-        
+
         User::factory()->create([
             'name' => 'Administrator',
             'username' => 'admin',

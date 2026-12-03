@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FixedAsset;
 use App\Models\PicAlias;
 use App\Services\PicMappingService;
+use App\Support\LikeSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,10 +21,7 @@ class PicAliasController extends Controller
 
         if ($request->filled('search')) {
             $search = trim((string) $request->query('search'));
-            $query->where(function ($query) use ($search) {
-                $query->where('alias', 'ilike', "%{$search}%")
-                    ->orWhere('normalized_alias', 'ilike', "%{$search}%");
-            });
+            LikeSearch::any($query, ['alias', 'normalized_alias'], $search);
         }
 
         if ($request->filled('status')) {

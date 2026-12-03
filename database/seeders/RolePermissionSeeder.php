@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\Role;
 use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Database\Seeder;
 
 class RolePermissionSeeder extends Seeder
 {
@@ -31,7 +31,7 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'admin'],
             [
                 'display_name' => 'Administrator',
-                'description' => 'Role dengan akses penuh ke sistem'
+                'description' => 'Role dengan akses penuh ke sistem',
             ]
         );
 
@@ -39,16 +39,16 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'user'],
             [
                 'display_name' => 'Pengguna',
-                'description' => 'Role untuk pengguna umum'
+                'description' => 'Role untuk pengguna umum',
             ]
         );
 
         // Assign permissions to roles
         $adminRole->permissions()->sync(Permission::all()); // Admin gets all permissions
-        
+
         $userRole->permissions()->sync(
             Permission::whereIn('name', [
-                'view_dashboard'
+                'view_dashboard',
             ])->get()
         );
     }

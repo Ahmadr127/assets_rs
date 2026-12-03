@@ -94,15 +94,27 @@ class AssetHandoverService
 
     /**
      * Nomor dokumen global: BAST/YYYY/0001.
+     *
+     * PostgreSQL memakai sequence agar aman terhadap konkurensi. Driver lain
+     * (SQLite untuk test) memakai MAX nomor yang sudah ada.
      */
     public function nextDocumentNumber(string $date): string
     {
-        $sequence = DB::selectOne("SELECT nextval('asset_handover_number_seq') AS value");
+        $year = date('Y', strtotime($date));
 
-        return sprintf(
-            'BAST/%s/%04d',
-            date('Y', strtotime($date)),
-            (int) $sequence->value
-        );
+        if (DB::getDriverName() === 'pgsql') {
+            $sequence = DB::selectOne("SELECT nextval('asset_handover_number_seq') AS value");
+            $next = (int) $sequence->value;
+        } else {
+            $prefix = "BAST/{$year}/";
+            $last = AssetHandover::withTrashed()
+                ->where('document_number', 'like', $prefix.'%')
+                ->orderByDesc('document_number')
+                ->value('document_number');
+
+            $next = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+        }
+
+        return sprintf('BAST/%s/%04d', $year, $next);
     }
 }

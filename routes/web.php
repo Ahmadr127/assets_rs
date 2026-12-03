@@ -39,8 +39,6 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
 });
 
 // Protected routes
@@ -48,9 +46,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // User Management routes
+    // User Management routes — user adalah replika sistem-user; hanya role yang dikelola.
     Route::middleware('permission:manage_users')->group(function () {
-        Route::resource('users', UserController::class);
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::post('users/sync', [UserController::class, 'sync'])->name('users.sync');
+        Route::get('users/{user}/edit', [UserController::class, 'edit'])->whereNumber('user')->name('users.edit');
+        Route::put('users/{user}', [UserController::class, 'update'])->whereNumber('user')->name('users.update');
     });
 
     // Role Management routes

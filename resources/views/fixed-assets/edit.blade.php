@@ -204,7 +204,7 @@
                         {{ $fixedAsset->pic_display }}
                     </div>
                     <p class="mt-1 text-xs text-gray-500">
-                        {{ $fixedAsset->picUser?->unit?->nama_unit ?? ($fixedAsset->pic_user_id ? 'User sistem-user' : 'Belum terhubung ke user') }}
+                        {{ $fixedAsset->picUser?->unit?->nama_unit ?? ($fixedAsset->pic_user_id ? 'User aset' : 'Belum terhubung ke user') }}
                     </p>
                     <a href="{{ route('fixed-assets.handovers.index', $fixedAsset) }}"
                        class="mt-1 inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-900">

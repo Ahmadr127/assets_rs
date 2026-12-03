@@ -2,17 +2,19 @@
 
 namespace App\Services;
 
+use App\Models\AssetCondition;
+use App\Models\AssetStatus;
+use App\Models\AssetType;
+use App\Models\Brand;
 use App\Models\FixedAsset;
 use App\Models\Location;
-use App\Models\AssetStatus;
-use App\Models\AssetCondition;
 use App\Models\Vendor;
-use App\Models\Brand;
-use App\Models\AssetType;
 use Illuminate\Support\Facades\Validator;
 
 class DataFilterService
 {
+    public function __construct(private readonly PicMappingService $picMapping) {}
+
     /**
      * Validate fields (all optional now, but with format validation)
      */
@@ -30,13 +32,13 @@ class DataFilterService
             'nilai_awal' => 'nullable|numeric|min:0',
             'deskripsi' => 'nullable|string',
         ];
-        
+
         $validator = Validator::make($data, $rules);
-        
+
         if ($validator->fails()) {
             return $validator->errors()->toArray();
         }
-        
+
         return [];
     }
 
@@ -47,9 +49,9 @@ class DataFilterService
     public function checkDuplicate(array $data): array
     {
         // Check by kode_manual if provided (primary unique key)
-        if (isset($data['kode_manual']) && !empty($data['kode_manual'])) {
+        if (isset($data['kode_manual']) && ! empty($data['kode_manual'])) {
             $existing = FixedAsset::where('kode_manual', $data['kode_manual'])->first();
-            
+
             if ($existing) {
                 return [
                     'is_duplicate' => true,
@@ -60,28 +62,28 @@ class DataFilterService
                 ];
             }
         }
-        
+
         // Check by combination of nama + lokasi (alternative duplicate detection)
-        if (isset($data['nama_fixed_asset']) && !empty($data['nama_fixed_asset'])) {
+        if (isset($data['nama_fixed_asset']) && ! empty($data['nama_fixed_asset'])) {
             $query = FixedAsset::where('nama_fixed_asset', $data['nama_fixed_asset']);
-            
-            if (isset($data['lokasi']) && !empty($data['lokasi'])) {
+
+            if (isset($data['lokasi']) && ! empty($data['lokasi'])) {
                 $query->where('lokasi', $data['lokasi']);
             }
-            
+
             $existing = $query->first();
-            
+
             if ($existing) {
                 return [
                     'is_duplicate' => true,
                     'key' => 'nama_fixed_asset+lokasi',
-                    'value' => $data['nama_fixed_asset'] . ' @ ' . ($data['lokasi'] ?? 'N/A'),
+                    'value' => $data['nama_fixed_asset'].' @ '.($data['lokasi'] ?? 'N/A'),
                     'existing_id' => $existing->id,
                     'existing_record' => $existing,
                 ];
             }
         }
-        
+
         return [
             'is_duplicate' => false,
             'key' => null,
@@ -98,12 +100,12 @@ class DataFilterService
     {
         $duplicates = [];
         $seen = [];
-        
+
         foreach ($data as $index => $item) {
             foreach ($uniqueKeys as $key) {
                 if (isset($item[$key])) {
                     $value = $item[$key];
-                    
+
                     if (isset($seen[$key][$value])) {
                         $duplicates[] = [
                             'row_index' => $index,
@@ -117,7 +119,7 @@ class DataFilterService
                 }
             }
         }
-        
+
         return $duplicates;
     }
 
@@ -127,10 +129,10 @@ class DataFilterService
     public function flagExistingRecords(array $data): array
     {
         $flagged = [];
-        
+
         foreach ($data as $item) {
             $check = $this->checkDuplicate($item);
-            
+
             if ($check['is_duplicate']) {
                 $flagged[] = [
                     'data' => $item,
@@ -139,7 +141,7 @@ class DataFilterService
                 ];
             }
         }
-        
+
         return $flagged;
     }
 
@@ -149,7 +151,7 @@ class DataFilterService
     public function generateImportSummary(array $validatedData): array
     {
         $totalRows = count($validatedData['valid']) + count($validatedData['errors']) + count($validatedData['duplicates']);
-        
+
         return [
             'total_rows' => $totalRows,
             'valid_rows' => count($validatedData['valid']),
@@ -167,19 +169,19 @@ class DataFilterService
     protected function summarizeErrors(array $errors): array
     {
         $summary = [];
-        
+
         foreach ($errors as $error) {
             if (isset($error['errors'])) {
                 foreach ($error['errors'] as $field => $messages) {
-                    if (!isset($summary[$field])) {
+                    if (! isset($summary[$field])) {
                         $summary[$field] = [
                             'count' => 0,
                             'examples' => [],
                         ];
                     }
-                    
+
                     $summary[$field]['count']++;
-                    
+
                     if (count($summary[$field]['examples']) < 3) {
                         $summary[$field]['examples'][] = [
                             'row' => $error['row_index'],
@@ -189,7 +191,7 @@ class DataFilterService
                 }
             }
         }
-        
+
         return $summary;
     }
 
@@ -203,16 +205,16 @@ class DataFilterService
             'by_key' => [],
             'examples' => [],
         ];
-        
+
         foreach ($duplicates as $duplicate) {
             $key = $duplicate['duplicate_key'] ?? 'unknown';
-            
-            if (!isset($summary['by_key'][$key])) {
+
+            if (! isset($summary['by_key'][$key])) {
                 $summary['by_key'][$key] = 0;
             }
-            
+
             $summary['by_key'][$key]++;
-            
+
             if (count($summary['examples']) < 5) {
                 $summary['examples'][] = [
                     'row' => $duplicate['row_index'],
@@ -221,7 +223,7 @@ class DataFilterService
                 ];
             }
         }
-        
+
         return $summary;
     }
 
@@ -231,85 +233,96 @@ class DataFilterService
     public function resolveForeignKeys(array $data): array
     {
         $resolved = $data;
-        
+
         // Resolve location
-        if (!empty($data['lokasi']) && !isset($data['location_id'])) {
+        if (! empty($data['lokasi']) && ! isset($data['location_id'])) {
             $location = Location::firstOrCreate(
                 ['name' => $data['lokasi']],
                 ['description' => 'Auto-created from import']
             );
             $resolved['location_id'] = $location->id;
         }
-        
+
         // Resolve status - set default if empty
-        if (!empty($data['status']) && !isset($data['status_id'])) {
+        if (! empty($data['status']) && ! isset($data['status_id'])) {
             // Normalize status value to lowercase
             $normalizedStatus = $this->normalizeStatusValue($data['status']);
             $resolved['status'] = $normalizedStatus;
-            
+
             // Also create/find in status reference table using slug
             $slug = \Illuminate\Support\Str::slug($data['status']);
             $status = AssetStatus::firstOrCreate(
                 ['slug' => $slug],
                 [
                     'name' => $data['status'],
-                    'description' => 'Auto-created from import'
+                    'description' => 'Auto-created from import',
                 ]
             );
             $resolved['status_id'] = $status->id;
-        } elseif (empty($data['status']) && !isset($data['status_id'])) {
+        } elseif (empty($data['status']) && ! isset($data['status_id'])) {
             // Set default status if not provided
             $resolved['status'] = 'aktif';
         }
-        
+
         // Resolve condition - set default if empty
-        if (!empty($data['kondisi']) && !isset($data['condition_id'])) {
+        if (! empty($data['kondisi']) && ! isset($data['condition_id'])) {
             // Normalize kondisi value to lowercase
             $normalizedKondisi = $this->normalizeKondisiValue($data['kondisi']);
             $resolved['kondisi'] = $normalizedKondisi;
-            
+
             // Also create/find in condition reference table using slug
             $slug = \Illuminate\Support\Str::slug($data['kondisi']);
             $condition = AssetCondition::firstOrCreate(
                 ['slug' => $slug],
                 [
                     'name' => $data['kondisi'],
-                    'description' => 'Auto-created from import'
+                    'description' => 'Auto-created from import',
                 ]
             );
             $resolved['condition_id'] = $condition->id;
-        } elseif (empty($data['kondisi']) && !isset($data['condition_id'])) {
+        } elseif (empty($data['kondisi']) && ! isset($data['condition_id'])) {
             // Set default condition if not provided
             $resolved['kondisi'] = 'baik';
         }
-        
+
         // Resolve vendor
-        if (!empty($data['vendor']) && !isset($data['vendor_id'])) {
+        if (! empty($data['vendor']) && ! isset($data['vendor_id'])) {
             $vendor = Vendor::firstOrCreate(
                 ['name' => $data['vendor']],
                 ['description' => 'Auto-created from import']
             );
             $resolved['vendor_id'] = $vendor->id;
         }
-        
+
         // Resolve brand
-        if (!empty($data['brand']) && !isset($data['brand_id'])) {
+        if (! empty($data['brand']) && ! isset($data['brand_id'])) {
             $brand = Brand::firstOrCreate(
                 ['name' => $data['brand']],
                 ['description' => 'Auto-created from import']
             );
             $resolved['brand_id'] = $brand->id;
         }
-        
+
         // Resolve asset type
-        if (!empty($data['tipe_fixed_asset']) && !isset($data['asset_type_id'])) {
+        if (! empty($data['tipe_fixed_asset']) && ! isset($data['asset_type_id'])) {
             $type = AssetType::firstOrCreate(
                 ['name' => $data['tipe_fixed_asset']],
                 ['description' => 'Auto-created from import']
             );
             $resolved['asset_type_id'] = $type->id;
         }
-        
+
+        // Resolve PIC: hanya dari alias yang sudah diverifikasi user (`mapped`).
+        // Teks PIC lama tetap disimpan sebagai snapshot agar tidak hilang bila
+        // alias belum dipetakan.
+        if (empty($data['pic_user_id']) && ! empty($data['pic'])) {
+            $userId = $this->picMapping->resolveUserId((string) $data['pic']);
+
+            if ($userId !== null) {
+                $resolved['pic_user_id'] = $userId;
+            }
+        }
+
         return $resolved;
     }
 
@@ -319,7 +332,7 @@ class DataFilterService
     public function validateDataFormat(array $data): array
     {
         $errors = [];
-        
+
         // Validate date format
         if (isset($data['efektif_mulai'])) {
             $date = strtotime($data['efektif_mulai']);
@@ -327,16 +340,16 @@ class DataFilterService
                 $errors['efektif_mulai'] = ['Invalid date format'];
             }
         }
-        
+
         // Validate numeric fields
-        if (isset($data['taksiran_umur']) && !is_numeric($data['taksiran_umur'])) {
+        if (isset($data['taksiran_umur']) && ! is_numeric($data['taksiran_umur'])) {
             $errors['taksiran_umur'] = ['Must be a number'];
         }
-        
-        if (isset($data['nilai_awal']) && $data['nilai_awal'] !== null && !is_numeric($data['nilai_awal'])) {
+
+        if (isset($data['nilai_awal']) && $data['nilai_awal'] !== null && ! is_numeric($data['nilai_awal'])) {
             $errors['nilai_awal'] = ['Must be a number'];
         }
-        
+
         return $errors;
     }
 
@@ -346,7 +359,7 @@ class DataFilterService
     protected function normalizeStatusValue(string $status): string
     {
         $normalized = strtolower(trim($status));
-        
+
         // Map common variations to standard values
         $statusMap = [
             'aktif' => 'aktif',
@@ -368,7 +381,7 @@ class DataFilterService
             'titipan' => 'aktif', // Map "titipan" to aktif
             'dipinjam' => 'aktif',
         ];
-        
+
         return $statusMap[$normalized] ?? $normalized;
     }
 
@@ -378,7 +391,7 @@ class DataFilterService
     protected function normalizeKondisiValue(string $kondisi): string
     {
         $normalized = strtolower(trim($kondisi));
-        
+
         // Map common variations to standard values
         $kondisiMap = [
             'baik' => 'baik',
@@ -398,7 +411,7 @@ class DataFilterService
             'unusable' => 'tidak_layak',
             'scrap' => 'tidak_layak',
         ];
-        
+
         return $kondisiMap[$normalized] ?? 'baik'; // Default to 'baik' if unknown
     }
 }

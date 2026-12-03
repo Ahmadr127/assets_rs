@@ -2,94 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StorePermissionRequest;
+use App\Http\Requests\UpdatePermissionRequest;
+use App\Http\Responses\PermissionResponse;
 use App\Models\Permission;
+use App\Services\PermissionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\View\View;
 
 class PermissionController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(
+        private readonly PermissionService $service,
+        private readonly PermissionResponse $response,
+    ) {}
+
+    public function index(Request $request): View
     {
-        $query = Permission::with('roles');
-
-        // Search filter
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('display_name', 'like', "%{$search}%");
-            });
-        }
-
-        // Date range filter
-        if ($request->filled('date_from')) {
-            $query->where('created_at', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->where('created_at', '<=', $request->date_to);
-        }
-
-        $permissions = $query->latest()->paginate(10)->withQueryString();
-        
-        return view('permissions.index', compact('permissions'));
+        return $this->response->index(
+            $this->service->paginate($request->only(['search', 'date_from', 'date_to']))
+        );
     }
 
-    public function create()
+    public function create(): View
     {
-        return view('permissions.create');
+        return $this->response->create();
     }
 
-    public function store(Request $request)
+    public function store(StorePermissionRequest $request): RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|unique:permissions',
-            'display_name' => 'required|string|max:255',
-            'description' => 'nullable|string'
-        ]);
+        $this->service->create($request->validated());
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        Permission::create([
-            'name' => $request->name,
-            'display_name' => $request->display_name,
-            'description' => $request->description
-        ]);
-
-        return redirect()->route('permissions.index')->with('success', 'Permission berhasil dibuat');
+        return $this->response->saved(true);
     }
 
-    public function edit(Permission $permission)
+    public function edit(Permission $permission): View
     {
-        return view('permissions.edit', compact('permission'));
+        return $this->response->edit($permission);
     }
 
-    public function update(Request $request, Permission $permission)
+    public function update(UpdatePermissionRequest $request, Permission $permission): RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255|unique:permissions,name,' . $permission->id,
-            'display_name' => 'required|string|max:255',
-            'description' => 'nullable|string'
-        ]);
+        $this->service->update($permission, $request->validated());
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        $permission->update([
-            'name' => $request->name,
-            'display_name' => $request->display_name,
-            'description' => $request->description
-        ]);
-
-        return redirect()->route('permissions.index')->with('success', 'Permission berhasil diperbarui');
+        return $this->response->saved(false);
     }
 
-    public function destroy(Permission $permission)
+    public function destroy(Permission $permission): RedirectResponse
     {
-        $permission->delete();
-        return redirect()->route('permissions.index')->with('success', 'Permission berhasil dihapus');
+        $this->service->delete($permission);
+
+        return $this->response->deleted();
     }
 }

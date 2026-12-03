@@ -23,7 +23,7 @@ return new class extends Migration
             $table->foreignId('existing_record_id')->nullable(); // Reference to existing record if duplicate
             $table->timestamp('processed_at')->nullable();
             $table->timestamps();
-            
+
             $table->index(['import_batch_id', 'status']);
             $table->index('row_index');
         });

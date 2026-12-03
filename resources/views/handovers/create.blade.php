@@ -34,7 +34,7 @@
                         :text="old('to_user_id_text', '')"
                         placeholder="Cari nama, NIP, atau username..."
                     />
-                    <p class="mt-1 text-xs text-gray-500">PIC baru wajib user dari database sistem-user.</p>
+                    <p class="mt-1 text-xs text-gray-500">PIC baru wajib user dari tabel user aset (replika sistem-user).</p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -22,11 +22,10 @@ class AppServiceProvider extends ServiceProvider
     {
         // Register custom middleware
         $this->app['router']->aliasMiddleware('permission', \App\Http\Middleware\CheckPermission::class);
-        
+
         // Force HTTPS in production (required for Cloudflare/reverse proxy)
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
     }
 }
-

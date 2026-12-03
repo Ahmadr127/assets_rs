@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
@@ -15,14 +13,19 @@ return new class extends Migration
         // First, update any null values to default values
         DB::statement("UPDATE fixed_assets SET status = 'aktif' WHERE status IS NULL");
         DB::statement("UPDATE fixed_assets SET kondisi = 'baik' WHERE kondisi IS NULL");
-        
+
+        // ALTER COLUMN ... DROP DEFAULT/SET DEFAULT hanya valid di PostgreSQL.
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         // Change the column type to allow nullable with default
-        DB::statement("ALTER TABLE fixed_assets ALTER COLUMN status DROP DEFAULT");
-        DB::statement("ALTER TABLE fixed_assets ALTER COLUMN status DROP NOT NULL");
+        DB::statement('ALTER TABLE fixed_assets ALTER COLUMN status DROP DEFAULT');
+        DB::statement('ALTER TABLE fixed_assets ALTER COLUMN status DROP NOT NULL');
         DB::statement("ALTER TABLE fixed_assets ALTER COLUMN status SET DEFAULT 'aktif'");
-        
-        DB::statement("ALTER TABLE fixed_assets ALTER COLUMN kondisi DROP DEFAULT");
-        DB::statement("ALTER TABLE fixed_assets ALTER COLUMN kondisi DROP NOT NULL");
+
+        DB::statement('ALTER TABLE fixed_assets ALTER COLUMN kondisi DROP DEFAULT');
+        DB::statement('ALTER TABLE fixed_assets ALTER COLUMN kondisi DROP NOT NULL');
         DB::statement("ALTER TABLE fixed_assets ALTER COLUMN kondisi SET DEFAULT 'baik'");
     }
 
@@ -34,8 +37,12 @@ return new class extends Migration
         // Set defaults before making NOT NULL
         DB::statement("UPDATE fixed_assets SET status = 'aktif' WHERE status IS NULL");
         DB::statement("UPDATE fixed_assets SET kondisi = 'baik' WHERE kondisi IS NULL");
-        
-        DB::statement("ALTER TABLE fixed_assets ALTER COLUMN status SET NOT NULL");
-        DB::statement("ALTER TABLE fixed_assets ALTER COLUMN kondisi SET NOT NULL");
+
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        DB::statement('ALTER TABLE fixed_assets ALTER COLUMN status SET NOT NULL');
+        DB::statement('ALTER TABLE fixed_assets ALTER COLUMN kondisi SET NOT NULL');
     }
 };

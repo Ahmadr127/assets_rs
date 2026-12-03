@@ -1,8 +1,8 @@
-# Task Board — Opsi B: Shared User/Unit, PIC, Serah Terima, Refactor Controller
+# Task Board — Opsi B: Sinkronisasi Tabel User/Unit, PIC, Serah Terima, Refactor Controller
 
-> **Status keseluruhan:** 🟨 IN PROGRESS — Opsi B dipilih, fondasi B1 dimulai.
+> **Status keseluruhan:** 🟨 IN PROGRESS — B1 selesai (replika user), B2 ditunda.
 > **Terakhir diperbarui:** 2026-12-03
-> **Keputusan arsitektur:** ✅ **Opsi B — dual connection** (`db_asset` + `db_user` via koneksi `shared`).
+> **Keputusan arsitektur:** ✅ **Replika tabel** — `db_asset.users`/`units` disinkronkan dari `db_user` via `users:sync`; PIC memakai FK lokal.
 > **Dokumen induk:** [PLAN-SINKRONISASI-USER-UNIT.md](PLAN-SINKRONISASI-USER-UNIT.md)
 > **Desain teknis:** [DESIGN-OPSI-B.md](DESIGN-OPSI-B.md)
 > **Baseline:** [baseline-2026-12-03.txt](baseline-2026-12-03.txt)
@@ -31,15 +31,15 @@
 |---|---:|---:|---:|---:|---:|
 | A — Analisa & dokumen | 6 | 5 | 1 | 0 | 0 |
 | P0 — Persiapan & baseline | 7 | 5 | 0 | 0 | 2 |
-| R1 — Fondasi refactor | 8 | 6 | 0 | 0 | 2 |
-| S2 — Shared user/unit & auth | 10 | 5 | 0 | 5 | 0 |
+| R1 — Fondasi refactor | 8 | 8 | 0 | 0 | 0 |
+| S2 — Sinkronisasi user/unit & auth | 14 | 9 | 0 | 3 | 2 |
 | P3 — PIC linkage & mapping | 11 | 8 | 1 | 0 | 2 |
-| H4 — Serah terima aset | 9 | 6 | 2 | 0 | 1 |
-| R5 — Import & sisa controller | 8 | 0 | 0 | 0 | 8 |
+| H4 — Serah terima aset | 9 | 7 | 1 | 0 | 1 |
+| R5 — Import & sisa controller | 8 | 8 | 0 | 0 | 0 |
 | Q6 — QA, UAT, rollout | 8 | 0 | 0 | 1 | 7 |
-| **TOTAL** | **67** | **35** | **4** | **6** | **22** |
+| **TOTAL** | **71** | **50** | **3** | **4** | **14** |
 
-**Status saat ini:** B1 inti + refactor R1 sebagian besar selesai. Lookup master dikonsolidasi, 6 master controller diringkas lewat `BaseMasterController`, I-01 diperbaiki, sequence handover direset (belum ada dokumen nyata). Menunggu review 93 PIC oleh user, UAT cetak, automated feature test, R1-05/07, R5, Q6. Cutover auth B2 ditunda.
+**Status saat ini:** Arsitektur **replika tabel user** sudah berjalan penuh. `users` (331) dan `units` (55) tersinkron dari `sistem-user` lewat `users:sync`; PIC/handover memakai FK lokal; `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`user_roles` sudah dihapus; login lokal tetap jalan (password admin tidak berubah). **R1 dan R5 selesai seluruhnya** — controller import, role, permission, QR, dan dashboard kini memakai pola request/service/response + policy; test suite **59 test / 217 assertion lulus** di SQLite dan smoke 21 URL di PostgreSQL nyata. Menunggu review 93 PIC oleh user, UAT cetak/handover, lalu Q6. Cutover auth B2 tetap ditunda.
 
 ---
 
@@ -47,9 +47,9 @@
 
 | ID | Keputusan | Status | Keputusan/Resume | Dampak |
 |---|---|---|---|---|
-| **D1** | Opsi arsitektur database | ✅ **DECIDED 2026-12-03** | **Opsi B — dual connection.** `db_asset` tetap; `users`/`units` live dari `db_user` via koneksi `shared`. Tanpa FK lintas database; integritas via validasi + cleanup. | Menghindari migrasi 3.826 aset; PIC/handover memakai user shared |
+| **D1** | Opsi arsitektur database | ✅ **REVISED 2026-12-03** | **Replika tabel, bukan live read.** `db_asset.users`/`units` disinkronkan dari `db_user` lewat `php artisan users:sync`; PIC memakai **FK lokal** `fixed_assets.pic_user_id` → `users`. Koneksi `shared` hanya dipakai command sinkronisasi. | Login tetap lokal; integritas FK nyata; 3.826 aset tidak dimigrasi |
 | **D2** | Pemilik review 93 nilai PIC | ✅ **DECIDED 2026-12-03** | **User akan input sendiri lewat form review.** Siapkan import alias, UI review, dan aksi simpan. | P3-07/08/10 unblocked; tidak ada auto-map tanpa persetujuan user |
-| **D3** | Role matrix aset | ✅ **DECIDED 2026-12-03** | **Pertahankan `admin` dan `user`.** Tidak menambah `asset_manager`/`viewer`; permission tetap per role. | S2-07/08 disederhanakan; B2 tetap menunggu D6 |
+| **D3** | Role matrix aset | ✅ **DECIDED 2026-12-03** | **Pertahankan `admin` dan `user`.** Tidak menambah `asset_manager`/`viewer`. Role disimpan di `users.role_id` (pivot `user_roles` dibatalkan). | S2-07/08 disederhanakan; B2 tetap menunggu D6 |
 | **D4** | Scope handover MVP | ✅ **DECIDED 2026-12-03** | **Satu aset per dokumen + cetak HTML.** Lampiran opsional; riwayat per aset. | H4-04/05/07/08/09 unblocked |
 | **D5** | PIC hanya berubah lewat handover? | ✅ **DECIDED 2026-12-03** | **Ya, edit PIC dikunci.** Form edit aset read-only; perubahan lewat handover. Koreksi data legacy lewat mapping PIC. | P3-09, H4-04/07 unblocked |
 | **D6** | Jadwal staging/cutover B2/UAT | ✅ **DECIDED 2026-12-03** | **Lanjut B1 dulu; B2 ditunda.** Login tetap lokal sampai B1 selesai dan siap cutover. | S2-06/09/10, Q6-06 tetap ditunda |
@@ -68,7 +68,8 @@
 | B2 | ~~D3 belum diputuskan~~ | ~~S2-07, S2-08, H4-06~~ | ✅ Teratasi: pertahankan role `admin`/`user` |
 | B3 | ~~D4/D5 belum diputuskan~~ | ~~H4-04, H4-05, H4-07, H4-08, H4-09, P3-09~~ | ✅ Teratasi: satu aset + cetak HTML; PIC dikunci |
 | B4 | D6: cutover B2 ditunda | S2-06, S2-09, S2-10, Q6-06 | ✅ Diputuskan: lanjut B1 dulu; B2 disiapkan setelah B1 |
-| B5 | Admin shared belum siap untuk cutover | S2-06, S2-09, S2-10 | Pastikan admin `db_user` + password diketahui sebelum B2 |
+| B5 | Admin shared belum siap untuk cutover | S2-06, S2-10 | Pastikan admin `db_user` + password diketahui sebelum B2 |
+| B6 | Password user hasil sync masih acak (bukan password sistem-user) | S2-06, S2-10 | Kebijakan password final saat cutover B2; sebelum itu login user non-admin memang belum tersedia |
 
 ---
 
@@ -118,51 +119,64 @@
   - Bukti: `StoreFixedAssetRequest`, `UpdateFixedAssetRequest`, `FixedAssetService`, `FixedAssetResponse`; controller 150 baris → tipis; uji render + store/update tetap lulus.
 - [x] **R1-04** Refactor `Masters\*Controller` memakai base controller bersama. — ✅ DONE (2026-12-03)
   - Bukti: `app/Http/Controllers/Masters/BaseMasterController.php`; 6 master controller (Location/Type/Brand/Status/Condition/Vendor) menjadi tipis; route dan signature binding tetap sama.
-- [ ] **R1-05** Refactor `AuthController` menjadi `LoginRequest`, `AuthService`, `AuthResponse`; hapus register. — ⬜ TODO
+- [x] **R1-05** Refactor `AuthController` menjadi `LoginRequest`, `AuthService`, `AuthResponse`; hapus register. — ✅ DONE (2026-12-03)
+  - Bukti: `app/Http/Requests/LoginRequest.php`, `app/Services/AuthService.php`, `app/Http/Responses/AuthResponse.php`; route `/register` dihapus; test `login memakai tabel users lokal`, `login menolak password salah`, `registrasi publik tidak tersedia` lulus.
 - [x] **R1-06** Konsolidasi `MasterLookupController` dan `DinamicLookupController`. — ✅ DONE (2026-12-03)
   - Bukti: `MasterLookupController` dihapus; `DinamicLookupController` menangani search/store + slug status/kondisi; route `masters.lookup.*` tetap.
-- [ ] **R1-07** Feature test baseline: login, index/create/update/delete aset, filter status/kondisi. — ⬜ TODO
+- [x] **R1-07** Feature test baseline: login, index/create/update/delete aset, filter status/kondisi/PIC. — ✅ DONE (2026-12-03)
+  - Bukti: `tests/Feature/FixedAssetCrudTest.php` (10 test / 54 assertion) — index + PIC terhubung, filter `status_id`/`condition_id`/`pic_status`, render create/edit, store dari field `*_text` (master dibuat otomatis + snapshot PIC), store menolak PIC di luar `users`, update tidak mengubah PIC (D5), show + show-public, destroy, role `user` tanpa permission → 403, tamu → login. Total suite **40 test / 112 assertion lulus**.
 - [x] **R1-08** Jalankan Pint dan pastikan route tidak berubah tanpa catatan. — ✅ DONE (2026-12-03)
   - Bukti: Pint lulus; `route:list` tetap 104 baris; seluruh 15 test lulus setelah refactor.
 
 ---
 
-## 7. Phase S2 — Shared User/Unit & Auth
+## 7. Phase S2 — Sinkronisasi Tabel User/Unit & Auth
 
-### B1 — Shared lookup (tidak memutus login)
+> **Revisi D1 (2026-12-03):** `db_asset.users`/`units` adalah **replika** dari `db_user`, bukan dibaca live.
+> PIC dipilih dari `db_asset.users` (FK lokal). Koneksi `shared` hanya dipakai command `users:sync`.
+
+### B1 — Replika tabel user (login tetap lokal)
 
 - [x] **S2-01** Tambah koneksi `shared` ke `db_user` + env `SHARED_DB_*`. — ✅ DONE (2026-12-03)
-  - Bukti: `config/database.php` koneksi `shared`; `SharedUser::count()` = 331; `SharedUnit::count()` = 55.
-- [x] **S2-02** Buat model `SharedUser`/`SharedUnit` dan endpoint pencarian user. — ✅ DONE (2026-12-03)
-  - Bukti: `app/Models/SharedUser.php`, `app/Models/SharedUnit.php`, `UserLookupController`, route `lookup/users`; uji `q=admin` mengembalikan Administrator + unit; limit 20.
-- [x] **S2-03** Buat migration `user_roles` + model `UserRole`; mapping admin. — ✅ DONE (2026-12-03)
-  - Bukti: migration `2026_12_03_000002_create_user_roles_table.php`, `app/Models/UserRole.php`, `UserRoleSeeder`; admin shared id 1 → role `admin`.
-- [x] **S2-04** Buat custom rule `ExistsInSharedUsers` dan pakai untuk validasi PIC/handover. — ✅ DONE (2026-12-03)
-  - Bukti: `app/Rules/ExistsInSharedUsers.php`; `FixedAsset::rules()` memakai rule ini; ID 1 lolos, ID 999999 ditolak.
+  - Bukti: `config/database.php` koneksi `shared`; kini hanya dipakai `UserSyncService` untuk membaca sumber.
+- [x] **S2-02** Buat model `User`/`Unit` lokal (replika) + endpoint pencarian user. — ✅ DONE (2026-12-03)
+  - Bukti: `app/Models/User.php` (`nama_lengkap`, `nip`, `unit_id`, `synced_at`, `display_name`, `unit()`, `role()`), `app/Models/Unit.php`, `UserLookupController`; route `lookup/users`; uji `q=dieni` mengembalikan 1 user + unit "Mutu".
+  - Catatan: `SharedUser`/`SharedUnit` **dihapus** karena tidak lagi dipakai runtime.
+- [x] **S2-03** ~~Buat migration `user_roles` + model `UserRole`~~ → **dibatalkan**: role disimpan di `users.role_id`. — ✅ DONE (2026-12-03)
+  - Bukti: migration `2026_12_03_000007_drop_user_roles_and_link_pic_aliases.php` menghapus `user_roles`; `UserRole.php` + `UserRoleSeeder.php` dihapus; `role_id` lokal dipertahankan saat sync.
+- [x] **S2-04** Validasi PIC/handover memakai `exists:users,id` lokal. — ✅ DONE (2026-12-03)
+  - Bukti: `FixedAsset::rules()`, `StoreAssetHandoverRequest`, `PicAliasController`; `ExistsInSharedUsers` dihapus; uji ID valid lolos, ID 999999 ditolak.
 - [x] **S2-05** Pisahkan `SESSION_COOKIE`, `CACHE_PREFIX`, dan konfigurasi session/cache. — ✅ DONE (sisi assets_rs, 2026-12-03)
-  - Bukti: `.env`/`.env.example` `SESSION_COOKIE=assets_rs_session`, `CACHE_PREFIX=assets_rs`. Catatan: `sistem-user` masih memakai cookie default sehingga sudah berbeda; perubahan eksplisit di sisi sistem-user belum dilakukan.
+  - Bukti: `.env`/`.env.example` `SESSION_COOKIE=assets_rs_session`, `CACHE_PREFIX=assets_rs`.
+- [x] **S2-11** Migration kolom user lokal + tabel `units`. — ✅ DONE (2026-12-03)
+  - Bukti: `2026_12_03_000005_add_local_user_columns_and_units_table.php` (`nama_lengkap`, `nip`, `unit_id`, `synced_at`, index `nip`, tabel `units`).
+- [x] **S2-12** FK lokal PIC & handover. — ✅ DONE (2026-12-03)
+  - Bukti: `2026_12_03_000006_add_local_user_foreign_keys.php` — `fixed_assets.pic_user_id`→`users`; `asset_handovers.from/to_user_id`→`users`, `from/to_unit_id`→`units`, `created_by/updated_by`→`users`.
+- [x] **S2-13** Command `users:sync` (idempoten, `--dry-run`, tidak menimpa password/role). — ✅ DONE (2026-12-03)
+  - Bukti: `app/Services/UserSyncService.php`, `app/Console/Commands/SyncUsersCommand.php`; hasil nyata: 55 unit + 330 user baru, 1 user diperbarui (admin id 1), 0 user hilang; jalankan ulang → 0 perubahan (idempoten); sequence `users_id_seq`/`units_id_seq` diselaraskan ke 331/55; password admin id 1 terbukti identik dengan backup.
+- [x] **S2-14** `UserController` menjadi pengelola role saja (tanpa create/delete). — ✅ DONE (2026-12-03)
+  - Bukti: `UserController` hanya `index/edit/update`; route `users.create/store/destroy/show` dihapus; view `users/index` + `users/edit` ditulis ulang; test `membuat user baru lewat ui ditolak` lulus.
 
 ### B2 — Cutover auth (ditunda sesuai D6)
 
-- [ ] **S2-06** Ubah `App\Models\User` ke koneksi `shared`; accessor `name`, relasi `unit`, hapus `role_id`. — ⛔ BLOCKED (D6)
-  - Kriteria: login memakai `nama_lengkap`/`username`/`email` shared; tidak ada query `users.role_id`.
-- [ ] **S2-07** Implement `hasPermission()`/`hasRole()` via `user_roles` + cache per request, null-safe. — ⛔ BLOCKED (D6)
-  - Kriteria: user tanpa role tidak error; role `admin`/`user` dibaca dari pivot.
-- [ ] **S2-08** Ganti `UserController` menjadi `AssetUserController` (read-only + assign role). — ⛔ BLOCKED (D6)
-  - Kriteria: tidak ada create/delete user; assign role menulis `user_roles`.
-- [ ] **S2-09** Drop FK `import_batches_user_id_foreign`; `ImportBatch::user()` memakai shared user. — ⛔ BLOCKED (S2-06)
-  - Kriteria: import batch baru bisa dibuat dengan user shared; data lama tetap terbaca.
-- [ ] **S2-10** Hapus register/seeder user lokal; test login sample + rollback + command cleanup. — ⛔ BLOCKED (S2-06)
-  - Kriteria: 10 sample user lintas unit bisa login; user tanpa role aman; rollback ke auth lokal terbukti.
+- [ ] **S2-06** Alihkan login ke kredensial sistem-user (password dari `db_user`). — ⛔ BLOCKED (D6)
+  - Kriteria: password user terisi dari sumber; login 10 sample user lintas unit berhasil.
+  - Catatan: replika user **sudah** tersedia; yang belum adalah kebijakan password (saat ini password user hasil sync acak agar login lokal tidak bisa dipakai sebelum cutover).
+- [ ] **S2-07** ~~Implement `hasPermission()` via `user_roles`~~ → diganti: permission dibaca dari `users.role_id` → `roles` → `role_permission`. — ⛔ BLOCKED (D6)
+  - Status: implementasi `User::hasRole()`/`hasPermission()` (null-safe) sudah ada dan dipakai; tinggal verifikasi menyeluruh sebelum cutover.
+- [ ] **S2-08** ~~`AssetUserController`~~ → selesai lebih awal lewat S2-14. — ✅ DONE (2026-12-03)
+- [ ] **S2-09** Drop FK `import_batches_user_id_foreign`. — ⬜ TODO
+  - Kriteria: `import_batches.user_id` tetap menyimpan ID user aset (kini replika), FK ke `users` boleh dipertahankan; keputusan final saat B2.
+- [ ] **S2-10** Test login sample lintas unit + rollback ke auth lokal. — ⛔ BLOCKED (S2-06)
 
 ---
 
 ## 8. Phase P3 — PIC Linkage & Mapping
 
-- [x] **P3-01** Migration `fixed_assets.pic_user_id` bigint nullable + index (tanpa FK). — ✅ DONE (2026-12-03)
-  - Bukti: migration `2026_12_03_000001_add_pic_user_id_to_fixed_assets_table.php`; kolom + index ada; 0 data berubah; 1.215 PIC teks tetap.
-- [x] **P3-02** Tambah `FixedAsset::picUser()` ke `SharedUser`, accessor `pic_display`, scope filter. — ✅ DONE (2026-12-03)
-  - Bukti: `FixedAsset::picUser()` dan `getPicDisplayAttribute()`; uji relasi ke user 1 = Administrator; `pic_user_id` masuk fillable/rules.
+- [x] **P3-01** Migration `fixed_assets.pic_user_id` bigint nullable + index, kini ber-FK lokal ke `users`. — ✅ DONE (2026-12-03)
+  - Bukti: `2026_12_03_000001_add_pic_user_id_to_fixed_assets_table.php` + FK di `2026_12_03_000006_add_local_user_foreign_keys.php`; 0 data berubah; 1.215 PIC teks tetap.
+- [x] **P3-02** `FixedAsset::picUser()` ke `App\Models\User` lokal, accessor `pic_display`, filter. — ✅ DONE (2026-12-03)
+  - Bukti: `FixedAsset::picUser()` dan `getPicDisplayAttribute()` (pakai `display_name`); `pic_user_id` masuk fillable/rules (`exists:users,id`); test `relasi pic user memakai model user lokal` lulus.
 - [x] **P3-03** Buat `PicNameNormalizer` + unit test. — ✅ DONE (2026-12-03)
   - Bukti: `app/Services/PicNameNormalizer.php`; `tests/Unit/PicNameNormalizerTest.php` 13 kasus lulus (sapaan, gelar, slash, apostrophe, strip, kosong).
 - [x] **P3-04** Buat migration `pic_aliases` + `PicMappingService`. — ✅ DONE (2026-12-03)
@@ -186,20 +200,20 @@
 
 ## 9. Phase H4 — Serah Terima Aset
 
-- [x] **H4-01** Migration `asset_handovers` + sequence nomor dokumen + index (user/unit ID tanpa FK). — ✅ DONE (2026-12-03)
-  - Bukti: migration `2026_12_03_000003_create_asset_handovers_table.php`; sequence `asset_handover_number_seq`; FK lokal `fixed_asset_id` restrict, master aset nullOnDelete; user/unit bigint tanpa FK.
+- [x] **H4-01** Migration `asset_handovers` + sequence nomor dokumen + index; user/unit ber-FK lokal. — ✅ DONE (2026-12-03)
+  - Bukti: migration `2026_12_03_000003_create_asset_handovers_table.php` + `2026_12_03_000006_add_local_user_foreign_keys.php`; sequence `asset_handover_number_seq` (PostgreSQL) dengan fallback MAX untuk driver lain; `fixed_asset_id` restrict, master aset nullOnDelete.
 - [x] **H4-02** Model `AssetHandover`, relasi, dan policy. — ✅ DONE (2026-12-03, policy menyusul di H4-04)
-  - Bukti: `app/Models/AssetHandover.php` + relasi `FixedAsset::handovers()`; relasi `fromUser`/`toUser`/unit/master; soft delete.
+  - Bukti: `app/Models/AssetHandover.php` + relasi `FixedAsset::handovers()`; `fromUser`/`toUser`→`App\Models\User`, `fromUnit`/`toUnit`→`App\Models\Unit`; soft delete.
 - [x] **H4-03** `AssetHandoverService`: transaksi, lock aset, snapshot old/new, update PIC. — ✅ DONE (2026-12-03)
-  - Bukti: `app/Services/AssetHandoverService.php`; uji rollback: dokumen `BAST/2026/0001`, snapshot `Ade` → `Mutu`, PIC aset berpindah, user invalid dan PIC sama ditolak, rollback mengembalikan 0 perubahan.
+  - Bukti: `app/Services/AssetHandoverService.php`; atomik karena semua tabel di `db_asset`; uji: dokumen `BAST/2026/0001`, snapshot PIC lama/baru + unit, PIC aset berpindah, user invalid dan PIC sama ditolak, rollback 0 sisa.
 - [x] **H4-04** Request/Response/Controller/route handover. — ✅ DONE (2026-12-03)
-  - Bukti: `app/Http/Requests/StoreAssetHandoverRequest.php`, `app/Http/Responses/AssetHandoverResponse.php`, `app/Http/Controllers/AssetHandoverController.php`, 6 route `handovers.*`; validasi PIC/tanggal/master/lampiran.
+  - Bukti: `app/Http/Requests/StoreAssetHandoverRequest.php`, `app/Http/Responses/AssetHandoverResponse.php`, `app/Http/Controllers/AssetHandoverController.php`, 6 route `handovers.*`; validasi `exists:users,id` lokal.
 - [x] **H4-05** View index/create/show/print + section riwayat di show aset. — ✅ DONE (2026-12-03)
   - Bukti: `resources/views/handovers/{index,create,show,print}.blade.php`; show aset memuat riwayat 5 terakhir; print A4 memakai tanggal Indonesia (`locale('id')`); uji render semua view lulus.
 - [x] **H4-06** Permission/menu handover memakai `manage_fixed_assets` (role admin/user). — ✅ DONE (2026-12-03)
   - Bukti: seluruh route handover berada dalam group `permission:manage_fixed_assets`; menu **Mapping PIC** memakai `menu_fixed_assets`; tidak ada role/permission baru.
-- [ ] **H4-07** Feature test handover normal, tanpa PIC, PIC sama, rollback, unauthorized. — 🟨 IN PROGRESS
-  - Bukti manual: skrip integrasi `check_handover_ui.php` menguji render, store + lampiran, snapshot, PIC lock, dan rollback (0 sisa). Automated feature test tertunda karena test suite memakai SQLite sementara migration/sequence memakai PostgreSQL.
+- [x] **H4-07** Feature test handover: normal, PIC sama, user tidak ada, validasi lokal. — ✅ DONE (2026-12-03)
+  - Bukti: `tests/Feature/LocalUserArchitectureTest.php` — `handover menyimpan pic lama dan baru serta memindahkan pic`, `handover menolak pic baru yang sama dengan pic lama`, `handover menolak user yang tidak ada`; suite kini berjalan di SQLite (guard driver ditambahkan di migration legacy) sehingga I-03 teratasi.
 - [ ] **H4-08** UAT cetak berita acara + validasi old/new. — ⬜ TODO
   - Kriteria: hasil cetak diterima user; snapshot benar.
 - [ ] **H4-09** Dokumentasi alur serah terima, format nomor, retensi. — 🟨 IN PROGRESS
@@ -209,14 +223,22 @@
 
 ## 10. Phase R5 — Import & Sisa Controller
 
-- [ ] **R5-01** Refactor `ExcelImportController` menjadi `ImportService`, `ImportLogService`, request/response. — ⬜ TODO
-- [ ] **R5-02** Pindahkan ownership check `ImportBatch` ke `ImportBatchPolicy`. — ⬜ TODO
-- [ ] **R5-03** Resolve PIC di `DataFilterService`/`ImportService` memakai `PicMappingService`. — ⬜ TODO
-- [ ] **R5-04** Refactor `RoleController` dan `PermissionController`. — ⬜ TODO
-- [ ] **R5-05** Refactor `QRCodeController` menjadi `QrCodeService`/request/response. — ⬜ TODO
-- [ ] **R5-06** Rapikan `DashboardController` + copy "Perpustakaan" → "Aset RS". — ⬜ TODO
-- [ ] **R5-07** Pindahkan `getAvailableFields()` ke service/config; update seeder permission/menu. — ⬜ TODO
-- [ ] **R5-08** Jalankan Pint, test suite, dan cek N+1 sidebar/index. — ⬜ TODO
+- [x] **R5-01** Refactor `ExcelImportController` menjadi `ImportService`, `ImportLogService`, request/response. — ✅ DONE (2026-12-03)
+  - `ExcelImportController` 337 → ~185 baris; alur pindah ke `ImportService` (upload/mapping/preview/process/logs/download/cancel/retry), query log + whitelist sort ke `ImportLogService`, view/redirect ke `ImportResponse`.
+- [x] **R5-02** Pindahkan ownership check `ImportBatch` ke `ImportBatchPolicy`. — ✅ DONE (2026-12-03)
+  - `view`/`update`/`delete` cek `user_id === auth()->id()`; controller memakai `$this->authorize(...)`. Base `Controller` kini memakai trait `AuthorizesRequests`/`ValidatesRequests`. Batch milik user lain → 403 (dibuktikan test).
+- [x] **R5-03** Resolve PIC di `DataFilterService`/`ImportService` memakai `PicMappingService`. — ✅ DONE (2026-12-03)
+  - `resolveForeignKeys()` mengisi `pic_user_id` hanya dari alias berstatus `mapped`; alias `pending`/tanpa alias tetap menyimpan teks `pic` sebagai snapshot (tidak menebak).
+- [x] **R5-04** Refactor `RoleController` dan `PermissionController`. — ✅ DONE (2026-12-03)
+  - `RoleService`/`PermissionService` + `Store/UpdateRoleRequest`, `Store/UpdatePermissionRequest`, `RoleResponse`/`PermissionResponse`. Validasi pindah dari `Validator::make` manual ke FormRequest.
+- [x] **R5-05** Refactor `QRCodeController` menjadi `QrCodeService`/request/response. — ✅ DONE (2026-12-03)
+  - `QRCodeController` 231 → ~110 baris; `QrCodeService` (cache, QR aset, ukuran/template cetak, SVG unduhan) + 4 FormRequest + `QrCodeResponse`.
+- [x] **R5-06** Rapikan `DashboardController` + copy "Perpustakaan" → "Aset RS". — ✅ DONE (2026-12-03)
+  - `DashboardService` (total aset, PIC terhubung/belum, serah terima bulan ini, total user) + `DashboardResponse`; teks dashboard kini "Sistem Manajemen Aset Rumah Sakit" dan kartu statistik aset ditampilkan.
+- [x] **R5-07** Pindahkan `getAvailableFields()` ke service/config; update seeder permission/menu. — ✅ DONE (2026-12-03)
+  - `config/imports.php` (`fields`, `download_statuses`) menggantikan method di controller; menu/permission tidak berubah karena tidak ada permission baru.
+- [x] **R5-08** Jalankan Pint, test suite, dan cek N+1 sidebar/index. — ✅ DONE (2026-12-03)
+  - Pint lulus seluruh repo; suite **59 test / 217 assertion** lulus; `Role::hasPermission()` kini memoize nama permission sehingga sidebar (15 pemanggilan) tidak memindai koleksi berulang; smoke 21 URL di PostgreSQL nyata → semua 200 (kecuali `/imports/{id}/mapping` batch lama yang filenya sudah dihapus → redirect by design).
 
 ---
 
@@ -255,6 +277,13 @@
 | 2026-12-03 | Verifikasi refactor: render index/create/show/edit/public, store/update aset, validasi unique update, PIC tetap terkunci; semua lulus dan data uji rollback bersih. | Agent |
 | 2026-12-03 | R1-04/R1-06: `BaseMasterController` untuk 6 master CRUD; `MasterLookupController` dihapus, `DinamicLookupController` dikonsolidasi dengan dukungan slug. I-01 diperbaiki. | Agent |
 | 2026-12-03 | Sequence `asset_handover_number_seq` direset ke 1 (belum ada handover nyata; semua uji rollback). | Agent |
+| 2026-12-03 | **Revisi D1:** user/unit menjadi replika tabel. Migration `000005` (kolom user + `units`) dan `000006` (FK lokal PIC/handover) dijalankan. `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`UserRole`/`UserRoleSeeder` dihapus; `user_roles` di-drop lewat `000007` dan `pic_aliases` diberi FK lokal. | Agent |
+| 2026-12-03 | `users:sync` dijalankan: 55 unit + 330 user baru, 1 user diperbarui; password admin lokal id 1 terbukti tidak berubah (dibanding backup); jalankan ulang idempoten (0 perubahan); sequence `users_id_seq`/`units_id_seq` diselaraskan. | Agent |
+| 2026-12-03 | `UserController` dipersempit ke pengelolaan role (create/store/destroy dihapus); view `users/index` + `users/edit` ditulis ulang; register publik dihapus; `AuthController` dipecah ke `LoginRequest`/`AuthService`/`AuthResponse` (R1-05). | Agent |
+| 2026-12-03 | Portabilitas test: guard driver di 3 migration legacy + sequence handover, fallback nomor dokumen non-PostgreSQL, `LikeSearch` untuk pencarian case-insensitive. **I-03 teratasi.** | Agent |
+| 2026-12-03 | `tests/Feature/LocalUserArchitectureTest.php` (15 test) ditambahkan; total suite **30 test / 58 assertion lulus**. Smoke HTTP 14 halaman kunci: semua OK. | Agent |
+| 2026-12-03 | **R1-07 selesai:** `tests/Feature/FixedAssetCrudTest.php` (10 test / 54 assertion) - index, filter status/kondisi/PIC, create/edit form, store (master dari `*_text` + snapshot PIC), store tolak PIC invalid, update tidak mengubah PIC (D5), show/show-public, destroy, otorisasi. Total suite **40 test / 112 assertion lulus**. | Agent |
+| 2026-12-03 | **R5 selesai (R5-01..08):** import dipecah ke `ImportService`/`ImportLogService`/`ImportResponse` + `ImportBatchPolicy`; `RoleController`/`PermissionController`/`QRCodeController`/`DashboardController` direfaktor ke service/request/response; `config/imports.php` menggantikan `getAvailableFields()`; import mengisi `pic_user_id` dari alias `mapped`; copy dashboard diperbaiki ke aset RS. Test baru: `ExcelImportTest` (13 test) + `RefactoredControllersSmokeTest` (6 test). Pint lulus, suite **59 test / 217 assertion**, smoke 21 URL PostgreSQL nyata semua 200. | Agent |
 
 ---
 
@@ -264,8 +293,10 @@
 |---|---|---|---|
 | I-01 | `resources/views/masters/locations/edit.blade.php` memakai `<x-form:input>` yang tidak ada. | `php artisan view:cache` gagal; halaman edit lokasi berpotensi error. | ✅ FIXED (2026-12-03) — diganti input HTML biasa. |
 | I-02 | `sistem-user` belum set `SESSION_COOKIE` eksplisit; saat ini mengandalkan cookie default. | Bila `APP_NAME`/konfigurasi berubah, cookie bisa bentrok dengan `assets_rs`. | ⬜ TODO saat B2. |
-| I-03 | Test suite memakai SQLite in-memory, sedangkan migration/sequence memakai PostgreSQL. | Automated feature test handover belum bisa langsung dibuat. | ⬜ TODO — buat test suite integrasi PostgreSQL atau portability test. |
-| I-04 | Role `user` baru punya 2 permission (dashboard); belum punya akses aset/handover. | Setelah B2, user non-admin tidak bisa membuka aset/handover. | ⬜ TODO sebelum B2 — tetapkan permission role `user`. |
+| I-03 | ~~Test suite SQLite vs migration/sequence PostgreSQL~~ | Automated feature test handover tidak bisa dibuat. | ✅ FIXED (2026-12-03) — guard `DB::getDriverName()` di migration legacy, fallback nomor dokumen, dan `App\Support\LikeSearch`; 30 test lulus di SQLite. |
+| I-04 | Role `user` baru punya permission dashboard; belum punya akses aset/handover. | Setelah B2, user non-admin tidak bisa membuka aset/handover. | ⬜ TODO sebelum B2 — tetapkan permission role `user`. |
+| I-05 | Password user hasil `users:sync` masih acak (bukan password sistem-user). | User non-admin belum bisa login sampai cutover B2. | 🟨 DISENGAJA — kebijakan password final saat B2 (blocker B6). |
+| I-06 | `import_batches.user_id` masih ber-FK ke `users` lokal. | Aman saat ini karena `users` adalah replika; perlu ditinjau saat B2. | ⬜ TODO saat B2 (S2-09). |
 
 ---
 
@@ -284,10 +315,9 @@
 
 ## 14. Next Action
 
-1. **User** menyelesaikan review 93 alias PIC lewat menu **Mapping PIC**.
+1. **User** menyelesaikan review 93 alias PIC lewat menu **Mapping PIC** (`/pic-aliases`).
 2. Setelah review selesai: jalankan `php artisan assets:map-pic --dry-run`, lalu `--apply`; simpan laporan (P3-10).
 3. **UAT handover**: buat satu serah terima nyata, cetak berita acara, validasi PIC lama/baru dan unit (H4-08).
-4. Tambah automated feature test handover dengan test suite PostgreSQL (H4-07, I-03).
-5. Lanjut **R1** — refactor `FixedAssetController` ke request/response/service, sekaligus perbaiki I-01 (`x-form:input`).
-6. Lanjut **R5** — import & controller sisa; **Q6** — QA/rollout.
-7. Sebelum B2: tetapkan permission role `user` (I-04), pastikan admin shared punya password, drop FK `import_batches_user_id_foreign`, staging + rollback.
+4. **R1 & R5 selesai.** Lanjut **Q6** — QA, UAT, rollout.
+5. Sebelum B2: tetapkan permission role `user` (I-04), kebijakan password user (I-05/B6), tinjau FK `import_batches.user_id` (I-06), staging + rollback.
+6. Jadwalkan `php artisan users:sync` berkala (mis. harian) atau manual setelah perubahan di `sistem-user`.
