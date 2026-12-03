@@ -410,7 +410,9 @@ perbedaan antara validasi user dan penulisan).
 - `handovers/{handover}` — detail
 - `handovers/{handover}/print` — berita acara HTML + `window.print()`
 - Section riwayat di `fixed-assets/show.blade.php`
-- Permission: `manage_fixed_assets` (tidak ada permission baru)
+- Permission: `manage_asset_handovers` (route) + `menu_asset_handovers` (tombol/menu),
+  terpisah dari `manage_fixed_assets`. Ditambahkan lewat migration
+  `2026_12_03_000008_add_pic_mapping_and_handover_permissions.php`.
 
 ---
 

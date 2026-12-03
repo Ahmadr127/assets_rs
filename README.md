@@ -189,6 +189,25 @@ Setelah `migrate --seed`, tersedia akun administrator:
 
 Login menerima **email atau username**. Segera ubah password default ini sebelum dipakai di lingkungan nyata.
 
+### 5.1 Role & permission per fitur
+
+Hak akses memakai tabel `permissions` + pivot `role_permission` (role disimpan di `users.role_id`). Setiap menu dan aksi punya permission sendiri, sehingga role bisa diberi akses bertahap.
+
+| Fitur | Permission aksi | Permission menu |
+|---|---|---|
+| Dashboard | `view_dashboard` | `menu_dashboard` |
+| Fixed Assets (CRUD, import, master data) | `manage_fixed_assets` | `menu_fixed_assets`, `menu_import_data`, `menu_master_*` |
+| Mapping PIC (`/pic-aliases`) | `manage_pic_mapping` | `menu_pic_mapping` |
+| Serah terima aset | `manage_asset_handovers` | `menu_asset_handovers` |
+| User / Role / Permission | `manage_users`, `manage_roles`, `manage_permissions` | `menu_users`, `menu_roles`, `menu_permissions` |
+
+Catatan:
+
+- `manage_fixed_assets` **tidak** memberi akses ke Mapping PIC maupun serah terima — keduanya permission terpisah agar bisa didelegasikan.
+- Permission aksi memakai `group = NULL`; permission menu memakai `group = 'menu'` dan dipakai sidebar untuk menyembunyikan menu.
+- Migration `2026_12_03_000008_add_pic_mapping_and_handover_permissions.php` menambahkan keempat permission baru dan memberikannya ke role `admin` saja (idempoten, aman dijalankan ulang).
+- Role `user` bawaan hanya punya `view_dashboard` + `menu_dashboard`. Beri permission tambahan lewat halaman **Roles** bila user perlu mengakses aset atau serah terima.
+
 ---
 
 ## 6. Menjalankan Aplikasi

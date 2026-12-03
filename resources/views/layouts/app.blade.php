@@ -65,7 +65,7 @@
                     @endif
 
                     {{-- PIC Mapping Menu --}}
-                    @if(auth()->check() && auth()->user()->hasPermission('menu_fixed_assets'))
+                    @if(auth()->check() && auth()->user()->hasPermission('menu_pic_mapping'))
                     <li>
                         <a href="{{ route('pic-aliases.index') }}" class="flex items-center px-4 py-3 text-white rounded-lg hover:bg-green-800 transition-colors {{ request()->routeIs('pic-aliases.*') ? 'bg-green-800' : '' }}" :class="sidebarCollapsed ? 'justify-center' : ''" title="Mapping PIC">
                             <i class="fas fa-user-check w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>

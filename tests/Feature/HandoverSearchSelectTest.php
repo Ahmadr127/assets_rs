@@ -38,7 +38,7 @@ class HandoverSearchSelectTest extends TestCase
         );
 
         $role->permissions()->syncWithoutDetaching(
-            collect(['manage_fixed_assets', 'view_dashboard'])->map(fn (string $name) => Permission::firstOrCreate(
+            collect(['manage_fixed_assets', 'manage_asset_handovers', 'view_dashboard'])->map(fn (string $name) => Permission::firstOrCreate(
                 ['name' => $name],
                 ['display_name' => $name, 'description' => 'test']
             ))->pluck('id')->all()

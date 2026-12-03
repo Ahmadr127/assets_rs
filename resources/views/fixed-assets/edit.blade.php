@@ -206,10 +206,12 @@
                     <p class="mt-1 text-xs text-gray-500">
                         {{ $fixedAsset->picUser?->unit?->nama_unit ?? ($fixedAsset->pic_user_id ? 'User aset' : 'Belum terhubung ke user') }}
                     </p>
+                    @if(auth()->check() && auth()->user()->hasPermission('menu_asset_handovers'))
                     <a href="{{ route('fixed-assets.handovers.index', $fixedAsset) }}"
                        class="mt-1 inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-900">
                         <i class="fas fa-right-left mr-1"></i> Riwayat / Serah Terima
                     </a>
+                    @endif
                     <p class="mt-1 text-xs text-gray-500">PIC hanya berubah melalui serah terima.</p>
                 </div>
             </div>

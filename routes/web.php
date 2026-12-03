@@ -69,21 +69,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:manage_fixed_assets')->group(function () {
         Route::get('lookup/users', UserLookupController::class)->name('lookup.users');
 
-        // Review mapping PIC legacy ke user shared.
-        Route::get('pic-aliases', [PicAliasController::class, 'index'])->name('pic-aliases.index');
-        Route::post('pic-aliases/apply', [PicAliasController::class, 'apply'])->name('pic-aliases.apply');
-        Route::get('pic-aliases/{picAlias}/edit', [PicAliasController::class, 'edit'])->name('pic-aliases.edit');
-        Route::patch('pic-aliases/{picAlias}', [PicAliasController::class, 'update'])->name('pic-aliases.update');
-
         Route::resource('fixed-assets', FixedAssetController::class);
-
-        // Serah terima aset (single aset per dokumen).
-        Route::get('fixed-assets/{fixedAsset}/handovers', [AssetHandoverController::class, 'index'])->name('fixed-assets.handovers.index');
-        Route::get('fixed-assets/{fixedAsset}/handovers/create', [AssetHandoverController::class, 'create'])->name('fixed-assets.handovers.create');
-        Route::post('fixed-assets/{fixedAsset}/handovers', [AssetHandoverController::class, 'store'])->name('fixed-assets.handovers.store');
-        Route::get('handovers/{handover}', [AssetHandoverController::class, 'show'])->name('handovers.show');
-        Route::get('handovers/{handover}/print', [AssetHandoverController::class, 'print'])->name('handovers.print');
-        Route::get('handovers/{handover}/attachment', [AssetHandoverController::class, 'attachment'])->name('handovers.attachment');
 
         // Excel Import routes
         Route::prefix('imports')->as('imports.')->group(function () {
@@ -116,6 +102,25 @@ Route::middleware('auth')->group(function () {
             Route::get('lookup/{entity}', [DinamicLookupController::class, 'search'])->name('lookup.search');
             Route::post('lookup/{entity}', [DinamicLookupController::class, 'store'])->name('lookup.store');
         });
+    });
+
+    // Mapping PIC legacy ke user aset (permission terpisah dari aset).
+    Route::middleware('permission:manage_pic_mapping')->group(function () {
+        Route::get('pic-aliases', [PicAliasController::class, 'index'])->name('pic-aliases.index');
+        Route::post('pic-aliases/apply', [PicAliasController::class, 'apply'])->name('pic-aliases.apply');
+        Route::get('pic-aliases/{picAlias}/edit', [PicAliasController::class, 'edit'])->name('pic-aliases.edit');
+        Route::patch('pic-aliases/{picAlias}', [PicAliasController::class, 'update'])->name('pic-aliases.update');
+    });
+
+    // Serah terima aset (permission terpisah dari CRUD aset).
+    Route::middleware('permission:manage_asset_handovers')->group(function () {
+        // Single aset per dokumen.
+        Route::get('fixed-assets/{fixedAsset}/handovers', [AssetHandoverController::class, 'index'])->name('fixed-assets.handovers.index');
+        Route::get('fixed-assets/{fixedAsset}/handovers/create', [AssetHandoverController::class, 'create'])->name('fixed-assets.handovers.create');
+        Route::post('fixed-assets/{fixedAsset}/handovers', [AssetHandoverController::class, 'store'])->name('fixed-assets.handovers.store');
+        Route::get('handovers/{handover}', [AssetHandoverController::class, 'show'])->name('handovers.show');
+        Route::get('handovers/{handover}/print', [AssetHandoverController::class, 'print'])->name('handovers.print');
+        Route::get('handovers/{handover}/attachment', [AssetHandoverController::class, 'attachment'])->name('handovers.attachment');
     });
 
 });

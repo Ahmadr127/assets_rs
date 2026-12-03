@@ -33,13 +33,13 @@
 | P0 — Persiapan & baseline | 7 | 5 | 0 | 0 | 2 |
 | R1 — Fondasi refactor | 8 | 8 | 0 | 0 | 0 |
 | S2 — Sinkronisasi user/unit & auth | 14 | 9 | 0 | 3 | 2 |
-| P3 — PIC linkage & mapping | 11 | 8 | 1 | 0 | 2 |
+| P3 — PIC linkage & mapping | 12 | 9 | 1 | 0 | 2 |
 | H4 — Serah terima aset | 9 | 7 | 1 | 0 | 1 |
 | R5 — Import & sisa controller | 8 | 8 | 0 | 0 | 0 |
 | Q6 — QA, UAT, rollout | 8 | 0 | 0 | 1 | 7 |
-| **TOTAL** | **71** | **50** | **3** | **4** | **14** |
+| **TOTAL** | **72** | **51** | **3** | **4** | **14** |
 
-**Status saat ini:** Arsitektur **replika tabel user** sudah berjalan penuh. `users` (331) dan `units` (55) tersinkron dari `sistem-user`; PIC/handover memakai FK lokal; `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`user_roles` sudah dihapus. **Sinkronisasi tidak lagi butuh command line**: user baru ditarik otomatis saat login (JIT) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users — login memverifikasi password ke hash bcrypt `sistem-user` lalu menyalinnya, sehingga user non-admin akhirnya bisa login tanpa cutover. **R1, R5, S2-15, konversi searchable select, dan penyederhanaan pencarian `/fixed-assets` selesai**; seluruh `<select>` di aplikasi sudah diganti komponen `x-form.search-select` (statis/remote), halaman detail aset diperbaiki (PIC tidak lagi duplikat, umur aset bulat), dan pencarian daftar aset kini satu input teks bebas (`q`) untuk nama/lokasi/PIC/asset number. Test suite **93 test / 358 assertion lulus** di SQLite, Pint 156 file, dan smoke PostgreSQL nyata. Menunggu review 93 PIC oleh user, UAT cetak/handover, lalu Q6. Cutover penuh B2 tetap ditunda.
+**Status saat ini:** Arsitektur **replika tabel user** sudah berjalan penuh. `users` (331) dan `units` (55) tersinkron dari `sistem-user`; PIC/handover memakai FK lokal; `SharedUser`/`SharedUnit`/`ExistsInSharedUsers`/`user_roles` sudah dihapus. **Sinkronisasi tidak lagi butuh command line**: user baru ditarik otomatis saat login (JIT) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users — login memverifikasi password ke hash bcrypt `sistem-user` lalu menyalinnya, sehingga user non-admin akhirnya bisa login tanpa cutover. **Permission fitur dipisah dari `manage_fixed_assets`**: Mapping PIC kini memakai `manage_pic_mapping`/`menu_pic_mapping` dan serah terima memakai `manage_asset_handovers`/`menu_asset_handovers` (migration `000008`, admin 19 → 23 permission, role `user` tidak diubah). **R1, R5, S2-15, konversi searchable select, penyederhanaan pencarian `/fixed-assets`, dan pemisahan permission selesai**; seluruh `<select>` di aplikasi sudah diganti komponen `x-form.search-select` (statis/remote), halaman detail aset diperbaiki (PIC tidak lagi duplikat, umur aset bulat), dan pencarian daftar aset kini satu input teks bebas (`q`) untuk nama/lokasi/PIC/asset number. Test suite **100 test / 395 assertion lulus** di SQLite, Pint 158 file, dan smoke PostgreSQL nyata. Menunggu review 93 PIC oleh user, UAT cetak/handover, lalu Q6. Cutover penuh B2 tetap ditunda.
 
 ---
 
@@ -55,6 +55,7 @@
 | **D6** | Jadwal staging/cutover B2/UAT | ✅ **DECIDED 2026-12-03** | **Lanjut B1 dulu; B2 ditunda.** Login tetap lokal sampai B1 selesai dan siap cutover. | S2-09, Q6-06 tetap ditunda |
 | **D7** | Nama schema aset | ⚪ N/A | Hanya relevan untuk Opsi A | Tidak menghambat Opsi B |
 | **D8** | Pembersihan master status/kondisi | ⛔ OPEN | Task terpisah setelah fitur utama | Filter legacy tetap pakai fallback |
+| **D9** | Permission fitur Mapping PIC & Serah Terima | ✅ **DECIDED 2026-12-03** | **Dipisah dari `manage_fixed_assets`.** Empat permission baru: `manage_pic_mapping` + `menu_pic_mapping`, `manage_asset_handovers` + `menu_asset_handovers`. Permission aksi `group = NULL`, permission menu `group = 'menu'`. Migration idempoten hanya memberi grant ke role `admin`; role `user` tidak diubah (I-04 tetap terbuka). | Fitur bisa didelegasikan tanpa memberi akses penuh CRUD aset |
 
 **Aturan:** D1 sudah final. D2–D6 harus diselesaikan sebelum task terkait; task lain tetap bisa jalan.
 
@@ -200,6 +201,8 @@
   - Bukti: `fixed-assets/create` memakai `x-form.user-picker`; `edit` menampilkan PIC read-only + link serah terima; index/show/show-public memakai `pic_display` + unit; filter `pic_status=linked|unlinked` (uji: 1.215 belum terhubung, 0 terhubung).
 - [ ] **P3-10** Backfill `pic_user_id` + laporan mapping. — ⬜ TODO
   - Kriteria: jumlah aset `pic_user_id` = aset dengan alias `mapped`; 0 ID invalid. Tombol/command sudah tersedia, dijalankan setelah review.
+- [x] **P3-12** Permission khusus Mapping PIC (`manage_pic_mapping` + `menu_pic_mapping`). — ✅ DONE (2026-12-03)
+  - Bukti: 4 route `pic-aliases.*` dipindah ke group `permission:manage_pic_mapping`; menu sidebar dijaga `menu_pic_mapping`; test `FeaturePermissionGuardTest` membuktikan `manage_fixed_assets` saja tidak cukup (403).
 - [ ] **P3-11** Feature test filter PIC dan resolusi PIC saat import. — ⬜ TODO
   - Kriteria: PIC cocok terisi; tidak cocok warning; tidak gagal baris.
 
@@ -217,8 +220,8 @@
   - Bukti: `app/Http/Requests/StoreAssetHandoverRequest.php`, `app/Http/Responses/AssetHandoverResponse.php`, `app/Http/Controllers/AssetHandoverController.php`, 6 route `handovers.*`; validasi `exists:users,id` lokal.
 - [x] **H4-05** View index/create/show/print + section riwayat di show aset. — ✅ DONE (2026-12-03)
   - Bukti: `resources/views/handovers/{index,create,show,print}.blade.php`; show aset memuat riwayat 5 terakhir; print A4 memakai tanggal Indonesia (`locale('id')`); uji render semua view lulus.
-- [x] **H4-06** Permission/menu handover memakai `manage_fixed_assets` (role admin/user). — ✅ DONE (2026-12-03)
-  - Bukti: seluruh route handover berada dalam group `permission:manage_fixed_assets`; menu **Mapping PIC** memakai `menu_fixed_assets`; tidak ada role/permission baru.
+- [x] **H4-06** ~~Permission/menu handover memakai `manage_fixed_assets`~~ → **direvisi**: permission terpisah `manage_asset_handovers` + `menu_asset_handovers`. — ✅ DONE (2026-12-03)
+  - Bukti: migration `2026_12_03_000008_add_pic_mapping_and_handover_permissions.php`; 6 route handover berada di group `permission:manage_asset_handovers`; tombol/riwayat handover di view dijaga `menu_asset_handovers`; role admin 19 → 23 permission, role `user` tidak diubah.
 - [x] **H4-07** Feature test handover: normal, PIC sama, user tidak ada, validasi lokal. — ✅ DONE (2026-12-03)
   - Bukti: `tests/Feature/LocalUserArchitectureTest.php` — `handover menyimpan pic lama dan baru serta memindahkan pic`, `handover menolak pic baru yang sama dengan pic lama`, `handover menolak user yang tidak ada`; suite kini berjalan di SQLite (guard driver ditambahkan di migration legacy) sehingga I-03 teratasi.
 - [ ] **H4-08** UAT cetak berita acara + validasi old/new. — ⬜ TODO
@@ -296,6 +299,7 @@
 | 2026-12-03 | **Perbaikan halaman detail aset (`/fixed-assets/{id}`).** Dua bug nyata: (1) PIC tampil **dua kali** karena blok `pic_display` dan blok `pic` teks lama sama-sama dirender — blok duplikat dihapus; (2) **umur aset tampil pecahan** (`6.3074028591782 hari`) karena Carbon 3 mengembalikan `float` dari `diffInDays()`/`diffInMonths()`/`diffInYears()` — accessor `getAgeDisplayAttribute()` diubah memakai `startOfDay()` + cast `(int)` dan menampilkan `hari`/`bln`/`thn bln`, plus penanganan tanggal masa depan. Test baru `FixedAssetShowTest` (5 test / 16 assertion). Suite **82 test / 320 assertion**; smoke PostgreSQL: aset 3845 → `6 hari`, label PIC 1x, aset ber-PIC (id 47) nama PIC 1x. | Agent |
 | 2026-12-03 | **Perbaikan UI input cari `search-select`.** Input pencarian di dalam dropdown hanya memakai `border-gray-300` tanpa kelas `border` sehingga border-width 0 di Tailwind v4 → tampak kecil dan tidak berbentuk kotak. Ditambahkan `border border-gray-300 bg-white px-3 py-2 rounded-md shadow-sm placeholder:text-gray-400`; `x-if` diganti `x-show` agar `x-ref="searchInput"` selalu ada saat `openPanel()` memfokuskan input. `npm run build` ulang; kelas terverifikasi ada di CSS hasil build. Suite **82 test / 320 assertion**, Pint 155 file. | Agent |
 | 2026-12-03 | **Pencarian `/fixed-assets` disederhanakan jadi satu input teks.** Empat dropdown per-kolom (nama asset, kode, asset number, lokasi) + dropdown PIC dihapus, diganti satu input `q` biasa. `FixedAssetService::applySearch()` mencari ke `nama_fixed_asset`, `kode`, `kode_manual`, `asset_number`, kolom legacy `pic`/`lokasi`, relasi `location.name`, dan `picUser` (`nama_lengkap`/`name`/`username`/`nip`) memakai `LikeSearch` (portabel PostgreSQL/SQLite). Alasan: opsi dropdown lama memuat 1.738 nama, 3.826 kode, 3.819 asset number — terlalu besar untuk dirender. `filterOptions()` menyusut dari 7 menjadi 3 query (tipe/status/kondisi). Filter kategorikal (tipe, status, kondisi, status PIC) tetap. Test baru `FixedAssetSearchTest` (11 test / 38 assertion). Suite **93 test / 358 assertion**, Pint 156 file, `npm run build` sukses. Smoke PostgreSQL: "KIEV METAL CABINET"→11, "FAPUK/1655"→1, "03257"→62, "ICU"→67, "dieni"→1, tanpa q→3.826, tanpa hasil→0. | Agent |
+| 2026-12-03 | **D9 — permission Mapping PIC & Serah Terima dipisah dari `manage_fixed_assets`.** Migration `2026_12_03_000008_add_pic_mapping_and_handover_permissions.php` (idempoten) menambah `manage_pic_mapping`, `menu_pic_mapping`, `manage_asset_handovers`, `menu_asset_handovers`; grant hanya ke role `admin` (19 → 23 permission), role `user` tidak diubah. `routes/web.php` dipecah menjadi 3 middleware group: `permission:manage_fixed_assets` (aset, import, master, lookup), `permission:manage_pic_mapping` (4 route `pic-aliases.*`), `permission:manage_asset_handovers` (6 route handover). Sidebar: menu Mapping PIC kini dijaga `menu_pic_mapping`; tombol/riwayat serah terima di `fixed-assets/show`, `fixed-assets/edit` dijaga `menu_asset_handovers`. Seeder `RolePermissionSeeder`/`MenuPermissionSeeder` ikut memuat permission baru untuk instalasi bersih. Test baru `FeaturePermissionGuardTest` (7 test / 37 assertion) membuktikan route terdaftar di middleware yang benar, `manage_fixed_assets` saja → 403, dan menu tersembunyi/muncul sesuai permission. Suite **100 test / 395 assertion**, Pint 158 file, `npm run build` sukses. | Agent |
 
 ---
 

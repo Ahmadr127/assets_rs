@@ -11,11 +11,13 @@
             <p class="text-sm text-gray-600">Informasi lengkap aset tetap</p>
         </div>
         <div class="flex items-center space-x-2">
+            @if(auth()->check() && auth()->user()->hasPermission('menu_asset_handovers'))
             <a href="{{ route('fixed-assets.handovers.create', $fixedAsset) }}" 
                class="inline-flex items-center px-3 py-1.5 bg-green-600 border border-transparent rounded text-xs text-white hover:bg-green-700 transition">
                 <i class="fas fa-right-left mr-1"></i>
                 Serah Terima
             </a>
+            @endif
             <a href="{{ route('fixed-assets.edit', $fixedAsset) }}" 
                class="inline-flex items-center px-3 py-1.5 bg-yellow-600 border border-transparent rounded text-xs text-white hover:bg-yellow-700 transition">
                 <i class="fas fa-edit mr-1"></i>
@@ -277,6 +279,7 @@
         </div>
     </div>
 
+    @if(auth()->check() && auth()->user()->hasPermission('menu_asset_handovers'))
     <!-- Riwayat Serah Terima -->
     <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden mb-3">
         <div class="px-3 py-2 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200 flex items-center justify-between">
@@ -320,6 +323,7 @@
             </div>
         @endif
     </div>
+    @endif
 
     <!-- Action Buttons -->
     <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">

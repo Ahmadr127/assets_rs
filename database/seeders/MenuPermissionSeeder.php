@@ -108,6 +108,20 @@ class MenuPermissionSeeder extends Seeder
                 'description' => 'Akses submenu Permissions di User Management',
                 'group' => 'menu',
             ],
+
+            // Fitur aset lanjutan
+            [
+                'name' => 'menu_pic_mapping',
+                'display_name' => 'Menu Mapping PIC',
+                'description' => 'Akses menu Mapping PIC di sidebar',
+                'group' => 'menu',
+            ],
+            [
+                'name' => 'menu_asset_handovers',
+                'display_name' => 'Menu Serah Terima Aset',
+                'description' => 'Akses tombol dan riwayat serah terima aset',
+                'group' => 'menu',
+            ],
         ];
 
         // Create or update permissions

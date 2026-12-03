@@ -17,6 +17,8 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'view_dashboard', 'display_name' => 'Lihat Dashboard', 'description' => 'Melihat halaman dashboard'],
             ['name' => 'manage_users', 'display_name' => 'Kelola Users', 'description' => 'Mengelola pengguna'],
             ['name' => 'manage_fixed_assets', 'display_name' => 'Kelola Fixed Assets', 'description' => 'Mengelola aset tetap'],
+            ['name' => 'manage_pic_mapping', 'display_name' => 'Kelola Mapping PIC', 'description' => 'Meninjau dan memetakan teks PIC lama ke user aset'],
+            ['name' => 'manage_asset_handovers', 'display_name' => 'Kelola Serah Terima Aset', 'description' => 'Membuat, melihat, dan mencetak dokumen serah terima aset'],
         ];
 
         foreach ($permissions as $permission) {
