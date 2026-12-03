@@ -22,10 +22,7 @@ class FixedAssetController extends Controller
     public function index(Request $request)
     {
         $filters = $request->only([
-            'nama_fixed_asset',
-            'kode',
-            'asset_number',
-            'location_id',
+            'q',
             'asset_type_id',
             'status_id',
             'condition_id',

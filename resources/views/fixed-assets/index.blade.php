@@ -19,92 +19,80 @@
 
     <!-- Filters -->
     <div class="bg-white p-3 border border-gray-200 shadow rounded mb-3">
-        <!-- Row 1: Nama + Kode + Location + Type -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-2">
-            <!-- Nama Asset Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="nama_fixed_asset" 
-                    label="Semua Nama Asset" 
-                    :options="$namaOptions" 
-                    :value="request('nama_fixed_asset')" 
-                />
+        <form method="GET" action="{{ route('fixed-assets.index') }}">
+            <!-- Row 1: Satu pencarian teks bebas -->
+            <div class="mb-2">
+                <label for="q" class="block text-xs font-medium text-gray-700 mb-1">Pencarian</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-gray-400 text-xs"></i>
+                    </div>
+                    <input type="text"
+                           name="q"
+                           id="q"
+                           value="{{ request('q') }}"
+                           placeholder="Cari nama asset, lokasi, PIC, atau asset number..."
+                           autocomplete="off"
+                           class="block w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded text-xs bg-white placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                {{-- <p class="mt-1 text-xs text-gray-500">
+                    Satu kotak untuk nama asset, lokasi, PIC, dan asset number.
+                </p> --}}
             </div>
-            <!-- Kode Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="kode" 
-                    label="Semua Kode" 
-                    :options="$kodeOptions" 
-                    :value="request('kode')" 
-                />
+
+            <!-- Row 2: Filter kategorikal -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+                <!-- Type Filter -->
+                <div>
+                    <x-filter-dropdown 
+                        name="asset_type_id" 
+                        label="Semua Tipe" 
+                        :options="$types" 
+                        :value="request('asset_type_id')" 
+                    />
+                </div>
+                <!-- Status Filter -->
+                <div>
+                    <x-filter-dropdown 
+                        name="status_id" 
+                        label="Semua Status" 
+                        :options="$statuses" 
+                        :value="request('status_id')" 
+                    />
+                </div>
+                <!-- Condition Filter -->
+                <div>
+                    <x-filter-dropdown 
+                        name="condition_id" 
+                        label="Semua Kondisi" 
+                        :options="$conditions" 
+                        :value="request('condition_id')" 
+                    />
+                </div>
+                <!-- PIC Linkage Filter -->
+                <div>
+                    <x-filter-dropdown 
+                        name="pic_status" 
+                        label="Semua Status PIC" 
+                        :options="['linked' => 'Sudah terhubung ke user', 'unlinked' => 'Belum terhubung ke user']" 
+                        :value="request('pic_status')" 
+                    />
+                </div>
+                <!-- Aksi -->
+                <div class="flex items-start space-x-2">
+                    <button type="submit"
+                            class="flex-1 inline-flex items-center justify-center px-3 py-1.5 border border-transparent rounded text-xs text-white bg-green-600 hover:bg-green-700 transition">
+                        <i class="fas fa-search mr-1"></i>
+                        Cari
+                    </button>
+                    <button type="button" onclick="clearAllFilters()"
+                            class="flex-1 inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 rounded text-xs text-gray-700 bg-white hover:bg-gray-50 transition">
+                        <i class="fas fa-times mr-1"></i>
+                        Reset
+                    </button>
+                </div>
             </div>
-            <!-- Location Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="location_id" 
-                    label="Semua Lokasi" 
-                    :options="$locations" 
-                    :value="request('location_id')" 
-                />
-            </div>
-            <!-- Type Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="asset_type_id" 
-                    label="Semua Tipe" 
-                    :options="$types" 
-                    :value="request('asset_type_id')" 
-                />
-            </div>
-        </div>
-        <!-- Row 2: Status + Kondisi + PIC + Asset Number + Reset -->
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
-            <!-- Status Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="status_id" 
-                    label="Semua Status" 
-                    :options="$statuses" 
-                    :value="request('status_id')" 
-                />
-            </div>
-            <!-- Condition Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="condition_id" 
-                    label="Semua Kondisi" 
-                    :options="$conditions" 
-                    :value="request('condition_id')" 
-                />
-            </div>
-            <!-- Asset Number Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="asset_number" 
-                    label="Semua Asset Number" 
-                    :options="$assetNumberOptions" 
-                    :value="request('asset_number')" 
-                />
-            </div>
-            <!-- PIC Linkage Filter -->
-            <div>
-                <x-filter-dropdown 
-                    name="pic_status" 
-                    label="Semua Status PIC" 
-                    :options="['linked' => 'Sudah terhubung ke user', 'unlinked' => 'Belum terhubung ke user']" 
-                    :value="request('pic_status')" 
-                />
-            </div>
-            <!-- Reset Button -->
-            <div>
-                <button type="button" onclick="clearAllFilters()" 
-                        class="w-full inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 rounded text-xs text-gray-700 bg-white hover:bg-gray-50 transition">
-                    <i class="fas fa-times mr-1"></i>
-                    Reset Filter
-                </button>
-            </div>
-        </div>
+        </form>
     </div>
 
     <!-- Table -->

@@ -10,12 +10,18 @@ use App\Models\FixedAsset;
 use App\Models\Location;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Support\LikeSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 
 class FixedAssetService
 {
     /**
-     * Query daftar aset dengan filter yang sama seperti halaman index lama.
+     * Query daftar aset dengan filter halaman index.
+     *
+     * Pencarian teks bebas (`q`) mencakup nama aset, kode, kode manual, asset
+     * number, lokasi (relasi maupun teks legacy), dan PIC (teks legacy maupun
+     * user terhubung). Filter lain bersifat kategorikal.
      */
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
     {
@@ -29,21 +35,7 @@ class FixedAssetService
             'picUser.unit',
         ]);
 
-        if (! empty($filters['nama_fixed_asset'])) {
-            $query->where('nama_fixed_asset', $filters['nama_fixed_asset']);
-        }
-
-        if (! empty($filters['kode'])) {
-            $query->where('kode_manual', $filters['kode']);
-        }
-
-        if (! empty($filters['asset_number'])) {
-            $query->where('asset_number', $filters['asset_number']);
-        }
-
-        if (! empty($filters['location_id'])) {
-            $query->where('location_id', $filters['location_id']);
-        }
+        $this->applySearch($query, $filters['q'] ?? null);
 
         if (! empty($filters['asset_type_id'])) {
             $query->where('asset_type_id', $filters['asset_type_id']);
@@ -82,27 +74,55 @@ class FixedAssetService
     }
 
     /**
-     * Opsi dropdown filter index (nilai unik + master data).
+     * Satu pencarian teks untuk nama aset, lokasi, PIC, dan asset number.
+     *
+     * Memakai LikeSearch (LOWER(...) LIKE ...) agar perilakunya sama di
+     * PostgreSQL (produksi) dan SQLite (test).
+     */
+    private function applySearch(Builder $query, ?string $term): void
+    {
+        $term = trim((string) $term);
+
+        if ($term === '') {
+            return;
+        }
+
+        $query->where(function (Builder $query) use ($term) {
+            // Kolom teks pada tabel aset, termasuk kolom legacy (`pic`, `lokasi`)
+            // yang masih terisi untuk aset lama yang belum terhubung ke master.
+            LikeSearch::any($query, [
+                'nama_fixed_asset',
+                'kode',
+                'kode_manual',
+                'asset_number',
+                'pic',
+                'lokasi',
+            ], $term);
+
+            // Lokasi master (nama lokasi).
+            $query->orWhereHas(
+                'location',
+                fn (Builder $relation) => LikeSearch::any($relation, ['name'], $term)
+            );
+
+            // PIC yang sudah terhubung ke tabel user.
+            $query->orWhereHas(
+                'picUser',
+                fn (Builder $relation) => LikeSearch::any(
+                    $relation,
+                    ['nama_lengkap', 'name', 'username', 'nip'],
+                    $term
+                )
+            );
+        });
+    }
+
+    /**
+     * Opsi dropdown filter index (master data kategorikal).
      */
     public function filterOptions(): array
     {
         return [
-            'namaOptions' => FixedAsset::whereNotNull('nama_fixed_asset')
-                ->where('nama_fixed_asset', '!=', '')
-                ->distinct()
-                ->orderBy('nama_fixed_asset')
-                ->pluck('nama_fixed_asset', 'nama_fixed_asset'),
-            'kodeOptions' => FixedAsset::whereNotNull('kode_manual')
-                ->where('kode_manual', '!=', '')
-                ->distinct()
-                ->orderBy('kode_manual')
-                ->pluck('kode_manual', 'kode_manual'),
-            'assetNumberOptions' => FixedAsset::whereNotNull('asset_number')
-                ->where('asset_number', '!=', '')
-                ->distinct()
-                ->orderBy('asset_number')
-                ->pluck('asset_number', 'asset_number'),
-            'locations' => Location::orderBy('name')->pluck('name', 'id'),
             'types' => AssetType::orderBy('name')->pluck('name', 'id'),
             'statuses' => AssetStatus::orderBy('name')->pluck('name', 'id'),
             'conditions' => AssetCondition::orderBy('name')->pluck('name', 'id'),

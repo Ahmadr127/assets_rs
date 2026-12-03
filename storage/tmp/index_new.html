@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixed Assets</title>
+    <meta name="csrf-token" content="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl">
+    <script type="module" src="http://[::1]:5173/@vite/client"></script><link rel="stylesheet" href="http://[::1]:5173/resources/css/app.css" />    
+    <link rel="icon" type="image/x-icon" href="images/logo.png">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+    <div x-data="{
+            sidebarOpen: false,
+            sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === '1',
+            userDropdownOpen: false
+        }"
+        x-init="$watch('sidebarCollapsed', v => localStorage.setItem('sidebarCollapsed', v ? '1' : '0'))"
+        class="min-h-screen flex">
+        <!-- Sidebar -->
+        <div :class="[
+                sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+                sidebarCollapsed ? 'w-20' : 'w-64'
+            ]"
+            class="fixed inset-y-0 left-0 z-50 bg-green-700 shadow-lg transform transition-all duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0">
+            
+            <!-- Logo/Brand -->
+            <div class="flex items-center justify-between h-20 px-4 border-b border-green-600">
+                <div class="flex items-center space-x-3 overflow-hidden">
+                    <div class="bg-white rounded-xl border border-green-200 shadow-sm p-2 flex-shrink-0">
+                        <img src="http://localhost/images/logo.png" alt="Logo" class="h-8 w-auto object-contain">
+                    </div>
+                    <h1 x-show="!sidebarCollapsed" class="text-xl font-bold text-white tracking-wide truncate">Assets RS</h1>
+                </div>
+                
+            </div>
+
+            <!-- Sidebar Navigation -->
+            <nav class="px-4 py-6">
+                <div class="mb-6">
+                    <h3 x-show="!sidebarCollapsed" class="text-xs font-semibold text-green-200 uppercase tracking-wider mb-3">MENU UTAMA</h3>
+                </div>
+                
+                <ul class="space-y-2">
+                    
+                                        <li>
+                        <a href="http://localhost/dashboard" class="flex items-center px-4 py-3 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Dashboard">
+                            <i class="fas fa-tachometer-alt w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                            <span x-show="!sidebarCollapsed">Dashboard</span>
+                        </a>
+                    </li>
+                    
+                    
+                                        <li>
+                        <a href="http://localhost/fixed-assets" class="flex items-center px-4 py-3 text-white rounded-lg hover:bg-green-800 transition-colors bg-green-800" :class="sidebarCollapsed ? 'justify-center' : ''" title="Fixed Assets">
+                            <i class="fas fa-building w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                            <span x-show="!sidebarCollapsed">Fixed Assets</span>
+                        </a>
+                    </li>
+                    
+                    
+                                        <li>
+                        <a href="http://localhost/pic-aliases" class="flex items-center px-4 py-3 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Mapping PIC">
+                            <i class="fas fa-user-check w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                            <span x-show="!sidebarCollapsed">Mapping PIC</span>
+                        </a>
+                    </li>
+                    
+                    
+                                        <li>
+                        <a href="http://localhost/imports" class="flex items-center px-4 py-3 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Import Data">
+                            <i class="fas fa-file-import w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                            <span x-show="!sidebarCollapsed">Import Data</span>
+                        </a>
+                    </li>
+                    
+                    
+                                        <li>
+                        <div class="px-4 mt-4 mb-2">
+                            <h3 x-show="!sidebarCollapsed" class="text-xs font-semibold text-green-200 uppercase tracking-wider">Master Data</h3>
+                        </div>
+                        <ul class="space-y-1">
+                                                        <li>
+                                <a href="http://localhost/masters/locations" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Lokasi">
+                                    <i class="fas fa-location-dot w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Lokasi</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/masters/statuses" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Status">
+                                    <i class="fas fa-toggle-on w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Status</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/masters/conditions" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Kondisi">
+                                    <i class="fas fa-stethoscope w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Kondisi</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/masters/vendors" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Vendor">
+                                    <i class="fas fa-truck w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Vendor</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/masters/brands" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Brand">
+                                    <i class="fas fa-tags w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Brand</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/masters/types" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Tipe Asset">
+                                    <i class="fas fa-shapes w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Tipe Asset</span>
+                                </a>
+                            </li>
+                                                    </ul>
+                    </li>
+                    
+                    
+                                        <li>
+                        <div class="px-4 mt-4 mb-2">
+                            <h3 x-show="!sidebarCollapsed" class="text-xs font-semibold text-green-200 uppercase tracking-wider">User Management</h3>
+                        </div>
+                        <ul class="space-y-1">
+                                                        <li>
+                                <a href="http://localhost/users" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Users">
+                                    <i class="fas fa-users w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Users</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/roles" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Roles">
+                                    <i class="fas fa-user-shield w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Roles</span>
+                                </a>
+                            </li>
+                            
+                                                        <li>
+                                <a href="http://localhost/permissions" class="flex items-center px-4 py-2 text-white rounded-lg hover:bg-green-800 transition-colors " :class="sidebarCollapsed ? 'justify-center' : ''" title="Permissions">
+                                    <i class="fas fa-key w-5" :class="sidebarCollapsed ? '' : 'mr-3'"></i>
+                                    <span x-show="!sidebarCollapsed">Permissions</span>
+                                </a>
+                            </li>
+                                                    </ul>
+                    </li>
+                    
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col lg:ml-0">
+            <!-- Top Navigation Bar -->
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="flex items-center justify-between h-16 px-6">
+                    <div class="flex items-center">
+                        <button @click="window.innerWidth >= 1024 ? sidebarCollapsed = !sidebarCollapsed : sidebarOpen = !sidebarOpen" class="mr-4 p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors" :title="window.innerWidth >= 1024 ? (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : (sidebarOpen ? 'Close menu' : 'Open menu')">
+                            <!-- Mobile icon -->
+                            <i class="fas" :class="sidebarOpen ? 'fa-xmark' : 'fa-bars'" class="lg:hidden"></i>
+                            <!-- Desktop icon -->
+                            <i class="fas hidden lg:inline" :class="sidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-xl font-semibold text-gray-800">Fixed Assets</h2>
+                            <p class="text-sm text-gray-500">Assets Management System</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- Clock -->
+                        <div class="hidden md:block text-sm text-gray-600">
+                            <i class="fas fa-clock mr-1"></i>
+                            03 Dec 2026, 07:38
+                        </div>
+
+                                                <!-- User Dropdown -->
+                        <div class="relative" x-data="{ open: false }" @click.away="open = false">
+                            <button @click="open = !open" class="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center text-white">
+                                    <i class="fas fa-user text-sm"></i>
+                                </div>
+                                <div class="hidden md:block text-left">
+                                    <div class="text-sm font-medium text-gray-700">Administrator</div>
+                                    <div class="text-xs text-gray-500">Administrator</div>
+                                </div>
+                                <i class="fas fa-chevron-down text-xs text-gray-500" :class="{ 'rotate-180': open }"></i>
+                            </button>
+
+                            <!-- Dropdown Menu -->
+                            <div x-show="open" 
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="transform opacity-0 scale-95"
+                                 x-transition:enter-end="transform opacity-100 scale-100"
+                                 x-transition:leave="transition ease-in duration-75"
+                                 x-transition:leave-start="transform opacity-100 scale-100"
+                                 x-transition:leave-end="transform opacity-0 scale-95"
+                                 class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                
+                                <!-- User Info -->
+                                <div class="px-4 py-3 border-b border-gray-200">
+                                    <div class="text-sm font-medium text-gray-900">Administrator</div>
+                                    <div class="text-xs text-gray-500">administrator@rsazra.co.id</div>
+                                    <div class="mt-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                            Administrator
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Menu Items -->
+                                <div class="py-1">
+                                    <a href="http://localhost/dashboard" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors">
+                                        <i class="fas fa-tachometer-alt w-5 mr-2"></i>
+                                        Dashboard
+                                    </a>
+                                </div>
+
+                                <!-- Logout -->
+                                <div class="border-t border-gray-200 py-1">
+                                    <form method="POST" action="http://localhost/logout">
+                                        <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                        <button type="submit" class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors" onclick="return confirm('Apakah Anda yakin ingin keluar?')">
+                                            <i class="fas fa-sign-out-alt w-5 mr-2"></i>
+                                            Logout
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                                            </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="flex-1 p-6 bg-gray-50">
+                <div class="w-full">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-3">
+        <div>
+            <h1 class="text-xl font-bold text-gray-900">Fixed Assets</h1>
+            <p class="text-sm text-gray-600">Kelola aset tetap rumah sakit</p>
+        </div>
+        <a href="http://localhost/fixed-assets/create" 
+           class="inline-flex items-center px-3 py-1.5 bg-green-600 border border-transparent rounded text-xs text-white hover:bg-green-700 transition">
+            <i class="fas fa-plus mr-1"></i>
+            Tambah
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white p-3 border border-gray-200 shadow rounded mb-3">
+        <form method="GET" action="http://localhost/fixed-assets">
+            <!-- Row 1: Satu pencarian teks bebas -->
+            <div class="mb-2">
+                <label for="q" class="block text-xs font-medium text-gray-700 mb-1">Pencarian</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-gray-400 text-xs"></i>
+                    </div>
+                    <input type="text"
+                           name="q"
+                           id="q"
+                           value=""
+                           placeholder="Cari nama asset, lokasi, PIC, atau asset number..."
+                           autocomplete="off"
+                           class="block w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded text-xs bg-white placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                
+            </div>
+
+            <!-- Row 2: Filter kategorikal -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+                <!-- Type Filter -->
+                <div>
+                    <div 
+    x-data="filterDropdown({
+        name: 'asset_type_id',
+        options: JSON.parse('{\u00221\u0022:\u0022F\\\/A GEDUNG\u0022,\u00222\u0022:\u0022F\\\/A KENDARAAN\u0022,\u00223\u0022:\u0022F\\\/A PERALATAN KOMPUTER\u0022,\u00224\u0022:\u0022F\\\/A PERALATAN MEDIS\u0022,\u00225\u0022:\u0022F\\\/A PERALATAN UMUM DAN KANTOR\u0022,\u00227\u0022:\u0022F\\\/A PERALATAN UMUM DAN KANTORF\\\/A PERALATAN UMUM DAN KANTOR\u0022,\u00226\u0022:\u0022F\\\/A TANAH\u0022,\u00228\u0022:\u0022FAPM\\\/1280\\\/00435\\\/PO\\\/LOG\\\/01\\\/2026\u0022,\u00229\u0022:\u0022FAPUK\\\/\u0022}'),
+        initialValue: '',
+        placeholder: 'Semua Tipe'
+    })"
+    x-init="init()"
+    class="relative"
+>
+    <!-- Dropdown Button -->
+    <button 
+        type="button"
+        @click="toggle()"
+        @keydown.escape="close()"
+        @keydown.arrow-down.prevent="open = true"
+        class="relative w-full bg-white border border-gray-300 rounded pl-2 pr-8 py-1.5 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs"
+    >
+        <span 
+            class="block truncate" 
+            x-text="displayText" 
+            :class="{ 'text-gray-400': !selectedValue, 'text-gray-900': selectedValue }"
+        ></span>
+        
+        <!-- Dropdown Arrow -->
+        <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+            <svg 
+                class="h-4 w-4 text-gray-400 transition-transform duration-200" 
+                :class="{ 'rotate-180': open }" 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 20 20" 
+                fill="currentColor"
+            >
+                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+        </span>
+    </button>
+
+    <!-- Dropdown Panel -->
+    <div 
+        x-show="open"
+        x-cloak
+        @click.away="close()"
+        x-transition:enter="transition ease-out duration-100"
+        x-transition:enter-start="transform opacity-0 scale-95"
+        x-transition:enter-end="transform opacity-100 scale-100"
+        x-transition:leave="transition ease-in duration-75"
+        x-transition:leave-start="transform opacity-100 scale-100"
+        x-transition:leave-end="transform opacity-0 scale-95"
+        class="absolute z-50 mt-1 w-full bg-white shadow-lg max-h-60 rounded border border-gray-200 overflow-hidden focus:outline-none"
+    >
+        <!-- Search Input -->
+        <div class="sticky top-0 bg-white border-b border-gray-200 p-2">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400 text-xs"></i>
+                </div>
+                <input 
+                    type="text"
+                    x-model="searchQuery"
+                    x-ref="searchInput"
+                    @keydown.enter.prevent="selectFirst()"
+                    @keydown.escape="close()"
+                    placeholder="Cari..."
+                    class="w-full pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+            </div>
+        </div>
+
+        <!-- Options List -->
+        <ul class="py-1 max-h-48 overflow-auto">
+            <!-- Default/All Option -->
+            <li>
+                <button 
+                    type="button"
+                    @click="select('')"
+                    class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none"
+                    :class="{
+                        'bg-indigo-600 text-white': !selectedValue,
+                        'text-gray-600 hover:bg-gray-100': selectedValue
+                    }"
+                >
+                    <span x-text="placeholder"></span>
+                </button>
+            </li>
+            
+            <!-- Filtered Options -->
+            <template x-for="option in filteredOptions" :key="option.value">
+                <li>
+                    <button 
+                        type="button"
+                        @click="select(option.value)"
+                        class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none flex items-center justify-between"
+                        :class="{
+                            'bg-indigo-600 text-white': selectedValue == option.value,
+                            'text-gray-900 hover:bg-gray-100': selectedValue != option.value
+                        }"
+                    >
+                        <span x-text="option.label"></span>
+                        <template x-if="selectedValue == option.value">
+                            <i class="fas fa-check text-xs"></i>
+                        </template>
+                    </button>
+                </li>
+            </template>
+            
+            <!-- No Results -->
+            <template x-if="filteredOptions.length === 0 && searchQuery">
+                <li class="px-3 py-2 text-xs text-gray-500 text-center">
+                    Tidak ditemukan
+                </li>
+            </template>
+        </ul>
+    </div>
+</div>
+
+<script>
+    function filterDropdown(config) {
+        return {
+            name: config.name,
+            options: [],
+            filteredOptions: [],
+            selectedValue: config.initialValue || '',
+            displayText: config.placeholder,
+            searchQuery: '',
+            open: false,
+            placeholder: config.placeholder,
+
+            init() {
+                // Convert options object to array format
+                this.options = Object.entries(config.options).map(([value, label]) => ({
+                    value: String(value),
+                    label: label
+                }));
+                
+                this.filteredOptions = this.options;
+                this.updateDisplayText();
+                
+                // Watch for search query changes
+                this.$watch('searchQuery', () => {
+                    this.filterOptions();
+                });
+            },
+
+            updateDisplayText() {
+                if (this.selectedValue) {
+                    const option = this.options.find(opt => opt.value == this.selectedValue);
+                    this.displayText = option ? option.label : this.placeholder;
+                } else {
+                    this.displayText = this.placeholder;
+                }
+            },
+
+            filterOptions() {
+                if (!this.searchQuery) {
+                    this.filteredOptions = this.options;
+                    return;
+                }
+                
+                const query = this.searchQuery.toLowerCase();
+                this.filteredOptions = this.options.filter(option =>
+                    option.label.toLowerCase().includes(query)
+                );
+            },
+
+            toggle() {
+                this.open = !this.open;
+                if (this.open) {
+                    this.searchQuery = '';
+                    this.filterOptions();
+                    this.$nextTick(() => {
+                        this.$refs.searchInput?.focus();
+                    });
+                }
+            },
+
+            close() {
+                this.open = false;
+                this.searchQuery = '';
+            },
+
+            select(value) {
+                this.selectedValue = value;
+                this.updateDisplayText();
+                this.close();
+                this.applyFilter();
+            },
+
+            selectFirst() {
+                if (this.filteredOptions.length > 0) {
+                    this.select(this.filteredOptions[0].value);
+                }
+            },
+
+            applyFilter() {
+                const url = new URL(window.location);
+                if (this.selectedValue) {
+                    url.searchParams.set(this.name, this.selectedValue);
+                } else {
+                    url.searchParams.delete(this.name);
+                }
+                // Reset to page 1 when filter changes
+                url.searchParams.delete('page');
+                window.location.href = url.toString();
+            }
+        }
+    }
+</script>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+                </div>
+                <!-- Status Filter -->
+                <div>
+                    <div 
+    x-data="filterDropdown({
+        name: 'status_id',
+        options: JSON.parse('{\u00228\u0022:\u00221 buah titipan dari Unit Pembelian\u0022,\u002226\u0022:\u0022Ada\u0022,\u00221\u0022:\u0022Aktif\u0022,\u002230\u0022:\u0022backup\u0022,\u00225\u0022:\u0022Baik\u0022,\u002242\u0022:\u0022Belum Terpasang\u0022,\u002215\u0022:\u0022blm terpasang\u0022,\u002219\u0022:\u0022Di bongkar\u0022,\u002220\u0022:\u0022di jual\u0022,\u002238\u0022:\u0022Di pakai\u0022,\u002224\u0022:\u0022Di pindah ke IGD baru\u0022,\u00229\u0022:\u0022Diijual\u0022,\u00227\u0022:\u0022Dijual\u0022,\u002212\u0022:\u0022expired (hanya 1 tahun)\u0022,\u002222\u0022:\u0022Ganti 2tahun sekali\u0022,\u002213\u0022:\u0022Hilang\u0022,\u00223\u0022:\u0022Maintenance\u0022,\u002210\u0022:\u0022Mobl Ambulan\u0022,\u002225\u0022:\u0022pindah posisi\u0022,\u002228\u0022:\u0022Poli sudah di bongkar\u0022,\u00224\u0022:\u0022Rusak\u0022,\u002234\u0022:\u0022siap di gunakan\u0022,\u002217\u0022:\u0022Sudah di bongkar\u0022,\u002223\u0022:\u0022Sudah di jual\u0022,\u002241\u0022:\u0022Sudah di pindah\u0022,\u002235\u0022:\u0022Terapasang\u0022,\u002216\u0022:\u0022Teroasang\u0022,\u002214\u0022:\u0022Terpakai\u0022,\u002211\u0022:\u0022Terpasang\u0022,\u002227\u0022:\u0022Terpasanga\u0022,\u002218\u0022:\u0022Terpsanag\u0022,\u00222\u0022:\u0022Tidak Aktif\u0022,\u002233\u0022:\u0022Tidak di pasang\u0022,\u002240\u0022:\u0022Tidak terapakai\u0022,\u002239\u0022:\u0022Tidak terapaki\u0022,\u002237\u0022:\u0022Tidak terapasang\u0022,\u002231\u0022:\u0022Tidak terapsang\u0022,\u002221\u0022:\u0022Tidak terpakai\u0022,\u002229\u0022:\u0022Tidak terpasang\u0022,\u002232\u0022:\u0022Tidak terpasang\\\/di lepas\u0022,\u002236\u0022:\u0022Tisak terpasang\u0022,\u00226\u0022:\u0022Titipan dari Keuangan\u0022}'),
+        initialValue: '',
+        placeholder: 'Semua Status'
+    })"
+    x-init="init()"
+    class="relative"
+>
+    <!-- Dropdown Button -->
+    <button 
+        type="button"
+        @click="toggle()"
+        @keydown.escape="close()"
+        @keydown.arrow-down.prevent="open = true"
+        class="relative w-full bg-white border border-gray-300 rounded pl-2 pr-8 py-1.5 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs"
+    >
+        <span 
+            class="block truncate" 
+            x-text="displayText" 
+            :class="{ 'text-gray-400': !selectedValue, 'text-gray-900': selectedValue }"
+        ></span>
+        
+        <!-- Dropdown Arrow -->
+        <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+            <svg 
+                class="h-4 w-4 text-gray-400 transition-transform duration-200" 
+                :class="{ 'rotate-180': open }" 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 20 20" 
+                fill="currentColor"
+            >
+                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+        </span>
+    </button>
+
+    <!-- Dropdown Panel -->
+    <div 
+        x-show="open"
+        x-cloak
+        @click.away="close()"
+        x-transition:enter="transition ease-out duration-100"
+        x-transition:enter-start="transform opacity-0 scale-95"
+        x-transition:enter-end="transform opacity-100 scale-100"
+        x-transition:leave="transition ease-in duration-75"
+        x-transition:leave-start="transform opacity-100 scale-100"
+        x-transition:leave-end="transform opacity-0 scale-95"
+        class="absolute z-50 mt-1 w-full bg-white shadow-lg max-h-60 rounded border border-gray-200 overflow-hidden focus:outline-none"
+    >
+        <!-- Search Input -->
+        <div class="sticky top-0 bg-white border-b border-gray-200 p-2">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400 text-xs"></i>
+                </div>
+                <input 
+                    type="text"
+                    x-model="searchQuery"
+                    x-ref="searchInput"
+                    @keydown.enter.prevent="selectFirst()"
+                    @keydown.escape="close()"
+                    placeholder="Cari..."
+                    class="w-full pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+            </div>
+        </div>
+
+        <!-- Options List -->
+        <ul class="py-1 max-h-48 overflow-auto">
+            <!-- Default/All Option -->
+            <li>
+                <button 
+                    type="button"
+                    @click="select('')"
+                    class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none"
+                    :class="{
+                        'bg-indigo-600 text-white': !selectedValue,
+                        'text-gray-600 hover:bg-gray-100': selectedValue
+                    }"
+                >
+                    <span x-text="placeholder"></span>
+                </button>
+            </li>
+            
+            <!-- Filtered Options -->
+            <template x-for="option in filteredOptions" :key="option.value">
+                <li>
+                    <button 
+                        type="button"
+                        @click="select(option.value)"
+                        class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none flex items-center justify-between"
+                        :class="{
+                            'bg-indigo-600 text-white': selectedValue == option.value,
+                            'text-gray-900 hover:bg-gray-100': selectedValue != option.value
+                        }"
+                    >
+                        <span x-text="option.label"></span>
+                        <template x-if="selectedValue == option.value">
+                            <i class="fas fa-check text-xs"></i>
+                        </template>
+                    </button>
+                </li>
+            </template>
+            
+            <!-- No Results -->
+            <template x-if="filteredOptions.length === 0 && searchQuery">
+                <li class="px-3 py-2 text-xs text-gray-500 text-center">
+                    Tidak ditemukan
+                </li>
+            </template>
+        </ul>
+    </div>
+</div>
+
+<script>
+    function filterDropdown(config) {
+        return {
+            name: config.name,
+            options: [],
+            filteredOptions: [],
+            selectedValue: config.initialValue || '',
+            displayText: config.placeholder,
+            searchQuery: '',
+            open: false,
+            placeholder: config.placeholder,
+
+            init() {
+                // Convert options object to array format
+                this.options = Object.entries(config.options).map(([value, label]) => ({
+                    value: String(value),
+                    label: label
+                }));
+                
+                this.filteredOptions = this.options;
+                this.updateDisplayText();
+                
+                // Watch for search query changes
+                this.$watch('searchQuery', () => {
+                    this.filterOptions();
+                });
+            },
+
+            updateDisplayText() {
+                if (this.selectedValue) {
+                    const option = this.options.find(opt => opt.value == this.selectedValue);
+                    this.displayText = option ? option.label : this.placeholder;
+                } else {
+                    this.displayText = this.placeholder;
+                }
+            },
+
+            filterOptions() {
+                if (!this.searchQuery) {
+                    this.filteredOptions = this.options;
+                    return;
+                }
+                
+                const query = this.searchQuery.toLowerCase();
+                this.filteredOptions = this.options.filter(option =>
+                    option.label.toLowerCase().includes(query)
+                );
+            },
+
+            toggle() {
+                this.open = !this.open;
+                if (this.open) {
+                    this.searchQuery = '';
+                    this.filterOptions();
+                    this.$nextTick(() => {
+                        this.$refs.searchInput?.focus();
+                    });
+                }
+            },
+
+            close() {
+                this.open = false;
+                this.searchQuery = '';
+            },
+
+            select(value) {
+                this.selectedValue = value;
+                this.updateDisplayText();
+                this.close();
+                this.applyFilter();
+            },
+
+            selectFirst() {
+                if (this.filteredOptions.length > 0) {
+                    this.select(this.filteredOptions[0].value);
+                }
+            },
+
+            applyFilter() {
+                const url = new URL(window.location);
+                if (this.selectedValue) {
+                    url.searchParams.set(this.name, this.selectedValue);
+                } else {
+                    url.searchParams.delete(this.name);
+                }
+                // Reset to page 1 when filter changes
+                url.searchParams.delete('page');
+                window.location.href = url.toString();
+            }
+        }
+    }
+</script>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+                </div>
+                <!-- Condition Filter -->
+                <div>
+                    <div 
+    x-data="filterDropdown({
+        name: 'condition_id',
+        options: JSON.parse('{\u00221\u0022:\u0022Baik\u0022,\u002213\u0022:\u0022Bak\u0022,\u002214\u0022:\u0022Bar\u0022,\u00225\u0022:\u0022Baru\u0022,\u002212\u0022:\u0022Biak\u0022,\u002210\u0022:\u0022Bik\u0022,\u00229\u0022:\u0022Hilang\u0022,\u00227\u0022:\u0022Motor Kurir kondisi baik, bekas pembelian perludi servis\u0022,\u00226\u0022:\u0022Perlu di service\u0022,\u002211\u0022:\u0022Rusak\u0022,\u00223\u0022:\u0022Rusak Berat\u0022,\u00222\u0022:\u0022Rusak Ringan\u0022,\u00228\u0022:\u0022Second\u0022,\u00224\u0022:\u0022Tidak Layak\u0022}'),
+        initialValue: '',
+        placeholder: 'Semua Kondisi'
+    })"
+    x-init="init()"
+    class="relative"
+>
+    <!-- Dropdown Button -->
+    <button 
+        type="button"
+        @click="toggle()"
+        @keydown.escape="close()"
+        @keydown.arrow-down.prevent="open = true"
+        class="relative w-full bg-white border border-gray-300 rounded pl-2 pr-8 py-1.5 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs"
+    >
+        <span 
+            class="block truncate" 
+            x-text="displayText" 
+            :class="{ 'text-gray-400': !selectedValue, 'text-gray-900': selectedValue }"
+        ></span>
+        
+        <!-- Dropdown Arrow -->
+        <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+            <svg 
+                class="h-4 w-4 text-gray-400 transition-transform duration-200" 
+                :class="{ 'rotate-180': open }" 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 20 20" 
+                fill="currentColor"
+            >
+                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+        </span>
+    </button>
+
+    <!-- Dropdown Panel -->
+    <div 
+        x-show="open"
+        x-cloak
+        @click.away="close()"
+        x-transition:enter="transition ease-out duration-100"
+        x-transition:enter-start="transform opacity-0 scale-95"
+        x-transition:enter-end="transform opacity-100 scale-100"
+        x-transition:leave="transition ease-in duration-75"
+        x-transition:leave-start="transform opacity-100 scale-100"
+        x-transition:leave-end="transform opacity-0 scale-95"
+        class="absolute z-50 mt-1 w-full bg-white shadow-lg max-h-60 rounded border border-gray-200 overflow-hidden focus:outline-none"
+    >
+        <!-- Search Input -->
+        <div class="sticky top-0 bg-white border-b border-gray-200 p-2">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400 text-xs"></i>
+                </div>
+                <input 
+                    type="text"
+                    x-model="searchQuery"
+                    x-ref="searchInput"
+                    @keydown.enter.prevent="selectFirst()"
+                    @keydown.escape="close()"
+                    placeholder="Cari..."
+                    class="w-full pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+            </div>
+        </div>
+
+        <!-- Options List -->
+        <ul class="py-1 max-h-48 overflow-auto">
+            <!-- Default/All Option -->
+            <li>
+                <button 
+                    type="button"
+                    @click="select('')"
+                    class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none"
+                    :class="{
+                        'bg-indigo-600 text-white': !selectedValue,
+                        'text-gray-600 hover:bg-gray-100': selectedValue
+                    }"
+                >
+                    <span x-text="placeholder"></span>
+                </button>
+            </li>
+            
+            <!-- Filtered Options -->
+            <template x-for="option in filteredOptions" :key="option.value">
+                <li>
+                    <button 
+                        type="button"
+                        @click="select(option.value)"
+                        class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none flex items-center justify-between"
+                        :class="{
+                            'bg-indigo-600 text-white': selectedValue == option.value,
+                            'text-gray-900 hover:bg-gray-100': selectedValue != option.value
+                        }"
+                    >
+                        <span x-text="option.label"></span>
+                        <template x-if="selectedValue == option.value">
+                            <i class="fas fa-check text-xs"></i>
+                        </template>
+                    </button>
+                </li>
+            </template>
+            
+            <!-- No Results -->
+            <template x-if="filteredOptions.length === 0 && searchQuery">
+                <li class="px-3 py-2 text-xs text-gray-500 text-center">
+                    Tidak ditemukan
+                </li>
+            </template>
+        </ul>
+    </div>
+</div>
+
+<script>
+    function filterDropdown(config) {
+        return {
+            name: config.name,
+            options: [],
+            filteredOptions: [],
+            selectedValue: config.initialValue || '',
+            displayText: config.placeholder,
+            searchQuery: '',
+            open: false,
+            placeholder: config.placeholder,
+
+            init() {
+                // Convert options object to array format
+                this.options = Object.entries(config.options).map(([value, label]) => ({
+                    value: String(value),
+                    label: label
+                }));
+                
+                this.filteredOptions = this.options;
+                this.updateDisplayText();
+                
+                // Watch for search query changes
+                this.$watch('searchQuery', () => {
+                    this.filterOptions();
+                });
+            },
+
+            updateDisplayText() {
+                if (this.selectedValue) {
+                    const option = this.options.find(opt => opt.value == this.selectedValue);
+                    this.displayText = option ? option.label : this.placeholder;
+                } else {
+                    this.displayText = this.placeholder;
+                }
+            },
+
+            filterOptions() {
+                if (!this.searchQuery) {
+                    this.filteredOptions = this.options;
+                    return;
+                }
+                
+                const query = this.searchQuery.toLowerCase();
+                this.filteredOptions = this.options.filter(option =>
+                    option.label.toLowerCase().includes(query)
+                );
+            },
+
+            toggle() {
+                this.open = !this.open;
+                if (this.open) {
+                    this.searchQuery = '';
+                    this.filterOptions();
+                    this.$nextTick(() => {
+                        this.$refs.searchInput?.focus();
+                    });
+                }
+            },
+
+            close() {
+                this.open = false;
+                this.searchQuery = '';
+            },
+
+            select(value) {
+                this.selectedValue = value;
+                this.updateDisplayText();
+                this.close();
+                this.applyFilter();
+            },
+
+            selectFirst() {
+                if (this.filteredOptions.length > 0) {
+                    this.select(this.filteredOptions[0].value);
+                }
+            },
+
+            applyFilter() {
+                const url = new URL(window.location);
+                if (this.selectedValue) {
+                    url.searchParams.set(this.name, this.selectedValue);
+                } else {
+                    url.searchParams.delete(this.name);
+                }
+                // Reset to page 1 when filter changes
+                url.searchParams.delete('page');
+                window.location.href = url.toString();
+            }
+        }
+    }
+</script>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+                </div>
+                <!-- PIC Linkage Filter -->
+                <div>
+                    <div 
+    x-data="filterDropdown({
+        name: 'pic_status',
+        options: JSON.parse('{\u0022linked\u0022:\u0022Sudah terhubung ke user\u0022,\u0022unlinked\u0022:\u0022Belum terhubung ke user\u0022}'),
+        initialValue: '',
+        placeholder: 'Semua Status PIC'
+    })"
+    x-init="init()"
+    class="relative"
+>
+    <!-- Dropdown Button -->
+    <button 
+        type="button"
+        @click="toggle()"
+        @keydown.escape="close()"
+        @keydown.arrow-down.prevent="open = true"
+        class="relative w-full bg-white border border-gray-300 rounded pl-2 pr-8 py-1.5 text-left cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs"
+    >
+        <span 
+            class="block truncate" 
+            x-text="displayText" 
+            :class="{ 'text-gray-400': !selectedValue, 'text-gray-900': selectedValue }"
+        ></span>
+        
+        <!-- Dropdown Arrow -->
+        <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+            <svg 
+                class="h-4 w-4 text-gray-400 transition-transform duration-200" 
+                :class="{ 'rotate-180': open }" 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 20 20" 
+                fill="currentColor"
+            >
+                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+        </span>
+    </button>
+
+    <!-- Dropdown Panel -->
+    <div 
+        x-show="open"
+        x-cloak
+        @click.away="close()"
+        x-transition:enter="transition ease-out duration-100"
+        x-transition:enter-start="transform opacity-0 scale-95"
+        x-transition:enter-end="transform opacity-100 scale-100"
+        x-transition:leave="transition ease-in duration-75"
+        x-transition:leave-start="transform opacity-100 scale-100"
+        x-transition:leave-end="transform opacity-0 scale-95"
+        class="absolute z-50 mt-1 w-full bg-white shadow-lg max-h-60 rounded border border-gray-200 overflow-hidden focus:outline-none"
+    >
+        <!-- Search Input -->
+        <div class="sticky top-0 bg-white border-b border-gray-200 p-2">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400 text-xs"></i>
+                </div>
+                <input 
+                    type="text"
+                    x-model="searchQuery"
+                    x-ref="searchInput"
+                    @keydown.enter.prevent="selectFirst()"
+                    @keydown.escape="close()"
+                    placeholder="Cari..."
+                    class="w-full pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+            </div>
+        </div>
+
+        <!-- Options List -->
+        <ul class="py-1 max-h-48 overflow-auto">
+            <!-- Default/All Option -->
+            <li>
+                <button 
+                    type="button"
+                    @click="select('')"
+                    class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none"
+                    :class="{
+                        'bg-indigo-600 text-white': !selectedValue,
+                        'text-gray-600 hover:bg-gray-100': selectedValue
+                    }"
+                >
+                    <span x-text="placeholder"></span>
+                </button>
+            </li>
+            
+            <!-- Filtered Options -->
+            <template x-for="option in filteredOptions" :key="option.value">
+                <li>
+                    <button 
+                        type="button"
+                        @click="select(option.value)"
+                        class="w-full text-left px-3 py-1.5 text-xs cursor-pointer focus:outline-none flex items-center justify-between"
+                        :class="{
+                            'bg-indigo-600 text-white': selectedValue == option.value,
+                            'text-gray-900 hover:bg-gray-100': selectedValue != option.value
+                        }"
+                    >
+                        <span x-text="option.label"></span>
+                        <template x-if="selectedValue == option.value">
+                            <i class="fas fa-check text-xs"></i>
+                        </template>
+                    </button>
+                </li>
+            </template>
+            
+            <!-- No Results -->
+            <template x-if="filteredOptions.length === 0 && searchQuery">
+                <li class="px-3 py-2 text-xs text-gray-500 text-center">
+                    Tidak ditemukan
+                </li>
+            </template>
+        </ul>
+    </div>
+</div>
+
+<script>
+    function filterDropdown(config) {
+        return {
+            name: config.name,
+            options: [],
+            filteredOptions: [],
+            selectedValue: config.initialValue || '',
+            displayText: config.placeholder,
+            searchQuery: '',
+            open: false,
+            placeholder: config.placeholder,
+
+            init() {
+                // Convert options object to array format
+                this.options = Object.entries(config.options).map(([value, label]) => ({
+                    value: String(value),
+                    label: label
+                }));
+                
+                this.filteredOptions = this.options;
+                this.updateDisplayText();
+                
+                // Watch for search query changes
+                this.$watch('searchQuery', () => {
+                    this.filterOptions();
+                });
+            },
+
+            updateDisplayText() {
+                if (this.selectedValue) {
+                    const option = this.options.find(opt => opt.value == this.selectedValue);
+                    this.displayText = option ? option.label : this.placeholder;
+                } else {
+                    this.displayText = this.placeholder;
+                }
+            },
+
+            filterOptions() {
+                if (!this.searchQuery) {
+                    this.filteredOptions = this.options;
+                    return;
+                }
+                
+                const query = this.searchQuery.toLowerCase();
+                this.filteredOptions = this.options.filter(option =>
+                    option.label.toLowerCase().includes(query)
+                );
+            },
+
+            toggle() {
+                this.open = !this.open;
+                if (this.open) {
+                    this.searchQuery = '';
+                    this.filterOptions();
+                    this.$nextTick(() => {
+                        this.$refs.searchInput?.focus();
+                    });
+                }
+            },
+
+            close() {
+                this.open = false;
+                this.searchQuery = '';
+            },
+
+            select(value) {
+                this.selectedValue = value;
+                this.updateDisplayText();
+                this.close();
+                this.applyFilter();
+            },
+
+            selectFirst() {
+                if (this.filteredOptions.length > 0) {
+                    this.select(this.filteredOptions[0].value);
+                }
+            },
+
+            applyFilter() {
+                const url = new URL(window.location);
+                if (this.selectedValue) {
+                    url.searchParams.set(this.name, this.selectedValue);
+                } else {
+                    url.searchParams.delete(this.name);
+                }
+                // Reset to page 1 when filter changes
+                url.searchParams.delete('page');
+                window.location.href = url.toString();
+            }
+        }
+    }
+</script>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+                </div>
+                <!-- Aksi -->
+                <div class="flex items-start space-x-2">
+                    <button type="submit"
+                            class="flex-1 inline-flex items-center justify-center px-3 py-1.5 border border-transparent rounded text-xs text-white bg-green-600 hover:bg-green-700 transition">
+                        <i class="fas fa-search mr-1"></i>
+                        Cari
+                    </button>
+                    <button type="button" onclick="clearAllFilters()"
+                            class="flex-1 inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 rounded text-xs text-gray-700 bg-white hover:bg-gray-50 transition">
+                        <i class="fas fa-times mr-1"></i>
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white shadow border border-gray-200 rounded overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">No</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kode</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nama Asset</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tipe</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Lokasi</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Kondisi</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">PIC</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nilai Awal</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Efektif Mulai</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Taksiran Umur (thn)</th>
+                        <th class="px-2 py-2 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            1
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1655</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">KIEV METAL CABINET SLIDE DOOR...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 1.699.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3845" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3845/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3845" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            2
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1654</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">JENO 2 DOORS GLASS WHITE</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 2.869.300
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3844" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3844/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3844" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            3
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1653</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3843" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3843/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3843" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            4
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1652</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3842" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3842/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3842" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            5
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1651</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3841" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3841/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3841" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            6
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1650</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3840" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3840/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3840" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            7
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1649</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3839" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3839/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3839" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            8
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1648</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3838" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3838/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3838" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            9
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1647</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3837" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3837/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3837" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            10
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1646</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3836" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3836/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3836" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            11
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1645</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3835" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3835/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3835" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            12
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1644</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">MAURIE DINING CHAIR BLACK 54X4...</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 429.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3834" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3834/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3834" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            13
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1643</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">HONU CHAIR GREY</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 319.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3833" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3833/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3833" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            14
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1642</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">HONU CHAIR GREY</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 319.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3832" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3832/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3832" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                        <tr class="hover:bg-gray-50">
+                        <td class="px-2 py-2 text-xs text-gray-900 font-medium text-center">
+                            15
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">FAPUK/</div>
+                                                            <div class="text-xs text-gray-500">FAPUK/1641</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div class="font-medium">HONU CHAIR GREY</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">F/A PERALATAN UMUM DAN KANTOR</td>
+                        <td class="px-2 py-2 text-xs text-gray-900">-</td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Aktif
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs">
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                                 bg-gray-100 text-gray-800
+                                ">
+                                Baik
+                            </span>
+                        </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            <div>-</div>
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            Rp 319.000
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                                                            27/11/2026
+                                                    </td>
+                        <td class="px-2 py-2 text-xs text-gray-900">
+                            4 thn
+                        </td>
+                        <td class="px-2 py-2 text-xs font-medium">
+                            <div class="flex items-center space-x-1">
+                                <a href="http://localhost/fixed-assets/3831" 
+                                   class="text-indigo-600 hover:text-indigo-900 p-1" title="Lihat">
+                                    <i class="fas fa-eye text-xs"></i>
+                                </a>
+                                <a href="http://localhost/fixed-assets/3831/edit" 
+                                   class="text-yellow-600 hover:text-yellow-900 p-1" title="Edit">
+                                    <i class="fas fa-edit text-xs"></i>
+                                </a>
+                                <form action="http://localhost/fixed-assets/3831" method="POST" 
+                                      class="inline" onsubmit="return confirm('Hapus asset ini?')">
+                                    <input type="hidden" name="_token" value="SoSvsGOPsBt0yZWKzNzsJXUeo92uSTEQvvUU3iWl" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="text-red-600 hover:text-red-900 p-1" title="Hapus">
+                                        <i class="fas fa-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+        <div class="mt-3">
+        <nav role="navigation" aria-label="Pagination Navigation" class="flex items-center justify-between">
+        <div class="flex justify-between flex-1 sm:hidden">
+                            <span class="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-400 bg-white border border-gray-300 cursor-default leading-5 rounded-md">
+                    &laquo; Previous
+                </span>
+            
+                            <a href="http://localhost/fixed-assets?page=2" class="relative inline-flex items-center px-4 py-2 ml-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 rounded-md hover:bg-gray-50 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 transition ease-in-out duration-150">
+                    Next &raquo;
+                </a>
+                    </div>
+
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700 leading-5">
+                    Showing
+                                            <span class="font-medium">1</span>
+                        to
+                        <span class="font-medium">15</span>
+                                        of
+                    <span class="font-medium">3826</span>
+                    results
+                </p>
+            </div>
+
+            <div>
+                <span class="relative z-0 inline-flex rtl:flex-row-reverse shadow-sm rounded-md">
+                    
+                                            <span aria-disabled="true" aria-label="&amp;laquo; Previous">
+                            <span class="relative inline-flex items-center px-2 py-2 text-sm font-medium text-gray-400 bg-white border border-gray-300 cursor-default rounded-l-md leading-5" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                        </span>
+                    
+                    
+                                            
+                        
+                        
+                                                                                                                        <span aria-current="page">
+                                        <span class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-white bg-blue-600 border border-blue-600 cursor-default leading-5">1</span>
+                                    </span>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=2" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 2">
+                                        2
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=3" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 3">
+                                        3
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=4" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 4">
+                                        4
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=5" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 5">
+                                        5
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=6" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 6">
+                                        6
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=7" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 7">
+                                        7
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=8" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 8">
+                                        8
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=9" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 9">
+                                        9
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=10" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 10">
+                                        10
+                                    </a>
+                                                                                                                                
+                                                    <span aria-disabled="true">
+                                <span class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 cursor-default leading-5">...</span>
+                            </span>
+                        
+                        
+                                                                    
+                        
+                        
+                                                                                                                        <a href="http://localhost/fixed-assets?page=255" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 255">
+                                        255
+                                    </a>
+                                                                                                                                <a href="http://localhost/fixed-assets?page=256" class="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 leading-5 hover:bg-gray-50 hover:text-gray-900 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 active:text-gray-700 transition ease-in-out duration-150" aria-label="Go to page 256">
+                                        256
+                                    </a>
+                                                                                                        
+                    
+                                            <a href="http://localhost/fixed-assets?page=2" rel="next" class="relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-r-md leading-5 hover:bg-gray-50 focus:z-10 focus:outline-none focus:ring ring-gray-300 focus:border-blue-300 active:bg-gray-100 transition ease-in-out duration-150" aria-label="Next &amp;raquo;">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                                    </span>
+            </div>
+        </div>
+    </nav>
+
+    </div>
+    </div>
+
+<script>
+function clearAllFilters() {
+    const url = new URL(window.location);
+    url.search = '';
+    window.location.href = url.toString();
+}
+</script>
+            </main>
+        </div>
+
+        <!-- Mobile Overlay -->
+        <div x-show="sidebarOpen" @click="sidebarOpen = false" 
+             class="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <!-- Toast Container -->
+<div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2">
+    <!-- Success Toast -->
+        
+    <!-- Error Toast -->
+        
+    <!-- Warning Toast -->
+        
+    <!-- Info Toast -->
+        
+    <!-- Validation Errors -->
+    </div>
+
+
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Show all existing toasts with animation
+    const toasts = document.querySelectorAll('[id^="toast-"]');
+    toasts.forEach((toast, index) => {
+        setTimeout(() => {
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.add('translate-x-0', 'opacity-100');
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                closeToast(toast.id);
+            }, 5000);
+        }, index * 200); // Stagger animation for multiple toasts
+    });
+});
+
+// Close toast function
+window.closeToast = function(toastId) {
+    const toast = typeof toastId === 'string' ? document.getElementById(toastId) : toastId;
+    if (toast) {
+        toast.classList.add('translate-x-full', 'opacity-0');
+        setTimeout(() => {
+            toast.remove();
+        }, 300);
+    }
+};
+
+// Global toast functions for dynamic creation
+window.showToast = function(type, message, duration = 5000) {
+    const container = document.getElementById('toast-container');
+    const toastId = 'toast-dynamic-' + Date.now() + Math.random().toString(36).substr(2, 9);
+    
+    const typeClasses = {
+        'success': 'bg-green-500 border-green-600 text-white',
+        'error': 'bg-red-500 border-red-600 text-white',
+        'warning': 'bg-yellow-500 border-yellow-600 text-white',
+        'info': 'bg-blue-500 border-blue-600 text-white'
+    };
+    
+    const icons = {
+        'success': 'fas fa-check-circle',
+        'error': 'fas fa-times-circle',
+        'warning': 'fas fa-exclamation-triangle',
+        'info': 'fas fa-info-circle'
+    };
+    
+    const toastClass = typeClasses[type] || typeClasses['success'];
+    const toastIcon = icons[type] || icons['success'];
+    
+    const toastHTML = `
+        <div id="${toastId}" 
+             class="flex items-center w-full max-w-xs p-4 text-sm rounded-lg border-l-4 shadow-lg transform translate-x-full opacity-0 transition-all duration-300 ease-in-out ${toastClass}"
+             role="alert">
+            <div class="inline-flex items-center justify-center flex-shrink-0 w-6 h-6 mr-3">
+                <i class="${toastIcon}"></i>
+            </div>
+            <div class="flex-1 text-sm font-medium">${message}</div>
+            <button type="button" 
+                    class="ml-auto -mx-1.5 -my-1.5 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-black hover:bg-opacity-10 inline-flex h-6 w-6 items-center justify-center"
+                    onclick="closeToast('${toastId}')">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+    `;
+    
+    container.insertAdjacentHTML('beforeend', toastHTML);
+    
+    // Show with animation
+    setTimeout(() => {
+        const toast = document.getElementById(toastId);
+        if (toast) {
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.add('translate-x-0', 'opacity-100');
+        }
+    }, 100);
+    
+    // Auto hide
+    setTimeout(() => {
+        closeToast(toastId);
+    }, duration);
+};
+
+// CRUD Success Messages
+window.showCrudSuccess = function(action, item = 'Data') {
+    const messages = {
+        'create': `${item} berhasil ditambahkan`,
+        'update': `${item} berhasil diperbarui`, 
+        'delete': `${item} berhasil dihapus`,
+        'restore': `${item} berhasil dipulihkan`
+    };
+    
+    showToast('success', messages[action] || 'Operasi berhasil');
+};
+
+window.showCrudError = function(action, item = 'Data') {
+    const messages = {
+        'create': `Gagal menambahkan ${item}`,
+        'update': `Gagal memperbarui ${item}`,
+        'delete': `Gagal menghapus ${item}`,
+        'restore': `Gagal memulihkan ${item}`
+    };
+    
+    showToast('error', messages[action] || 'Operasi gagal');
+};
+</script>
+</body>
+</html>
