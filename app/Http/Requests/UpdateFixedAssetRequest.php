@@ -28,7 +28,7 @@ class UpdateFixedAssetRequest extends FormRequest
 
     public function rules(): array
     {
-        $asset = $this->route('fixed_asset');
+        $asset = $this->route('fixed_asset') ?? $this->route('asset');
 
         return FixedAsset::rules($asset instanceof FixedAsset ? $asset->id : $asset);
     }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreFixedAssetRequest;
+use App\Http\Requests\UpdateFixedAssetRequest;
 use App\Http\Resources\FixedAssetResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\FixedAsset;
@@ -36,6 +38,9 @@ class FixedAssetApiController extends Controller
             'date_from',
             'date_to',
             'pic_status',
+            'pic_user_id',
+            'unit_id',
+            'location_id',
         ]);
 
         $perPage = $this->perPage($request);
@@ -92,6 +97,61 @@ class FixedAssetApiController extends Controller
             ?->only(['id', 'document_number', 'handover_date', 'from_pic_name', 'to_pic_name']);
 
         return ApiResponse::success($data, 'Detail aset');
+    }
+
+    /**
+     * POST /api/assets
+     *
+     * Membuat aset dari aplikasi lain (pm-it). Validasi dan penulisan memakai
+     * jalur yang sama dengan form web.
+     */
+    public function store(StoreFixedAssetRequest $request): JsonResponse
+    {
+        $asset = $this->service->create($request->validated());
+        $asset->load(['location', 'statusRef', 'conditionRef', 'vendorRef', 'brandRef', 'typeRef', 'picUser.unit']);
+
+        return ApiResponse::success(
+            (new FixedAssetResource($asset))->toArray($request),
+            'Aset berhasil dibuat',
+            201
+        );
+    }
+
+    /**
+     * PUT/PATCH /api/assets/{asset}
+     *
+     * PIC sengaja dibuang oleh UpdateFixedAssetRequest; perpindahan PIC hanya
+     * melalui endpoint serah terima.
+     */
+    public function update(UpdateFixedAssetRequest $request, FixedAsset $asset): JsonResponse
+    {
+        $asset = $this->service->update($asset, $request->validated());
+        $asset->load(['location', 'statusRef', 'conditionRef', 'vendorRef', 'brandRef', 'typeRef', 'picUser.unit']);
+
+        return ApiResponse::success(
+            (new FixedAssetResource($asset))->toArray($request),
+            'Aset berhasil diperbarui'
+        );
+    }
+
+    /**
+     * DELETE /api/assets/{asset}
+     */
+    public function destroy(FixedAsset $asset): JsonResponse
+    {
+        $this->service->delete($asset);
+
+        return ApiResponse::success(['id' => $asset->id], 'Aset berhasil dihapus');
+    }
+
+    /**
+     * GET /api/master/options
+     *
+     * Opsi tipe, status, kondisi, vendor, brand, dan lokasi untuk form pm-it.
+     */
+    public function options(): JsonResponse
+    {
+        return ApiResponse::success($this->service->optionLists(), 'Opsi master aset');
     }
 
     private function perPage(Request $request): int

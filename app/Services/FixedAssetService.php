@@ -59,6 +59,21 @@ class FixedAssetService
             }
         }
 
+        if (! empty($filters['pic_user_id'])) {
+            $query->where('pic_user_id', $filters['pic_user_id']);
+        }
+
+        if (! empty($filters['unit_id'])) {
+            $query->whereHas(
+                'picUser',
+                fn (Builder $relation) => $relation->where('unit_id', $filters['unit_id'])
+            );
+        }
+
+        if (! empty($filters['location_id'])) {
+            $query->where('location_id', $filters['location_id']);
+        }
+
         if (! empty($filters['date_from'])) {
             $query->where('efektif_mulai', '>=', $filters['date_from']);
         }
@@ -141,6 +156,26 @@ class FixedAssetService
             'vendors' => Vendor::orderBy('name')->pluck('name', 'id'),
             'brands' => Brand::orderBy('name')->pluck('name', 'id'),
             'types' => AssetType::orderBy('name')->pluck('name', 'id'),
+        ];
+    }
+
+    /**
+     * Master data untuk API pm-it, berbentuk daftar objek {id, name}.
+     */
+    public function optionLists(): array
+    {
+        $rows = fn ($query) => $query->orderBy('name')->get(['id', 'name'])
+            ->map(fn ($row) => ['id' => $row->id, 'name' => $row->name])
+            ->values();
+
+        return [
+            'locations' => Location::orderBy('name')->get(['id', 'name'])
+                ->map(fn ($row) => ['id' => $row->id, 'name' => $row->name])->values(),
+            'statuses' => $rows(AssetStatus::query()),
+            'conditions' => $rows(AssetCondition::query()),
+            'vendors' => $rows(Vendor::query()),
+            'brands' => $rows(Brand::query()),
+            'types' => $rows(AssetType::query()),
         ];
     }
 

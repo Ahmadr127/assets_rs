@@ -54,12 +54,25 @@ class FixedAssetResource extends JsonResource
             'taksiran_umur' => $this->taksiran_umur,
             // Field tambahan untuk integrasi (bukan kolom tabel).
             'asset_number' => $this->asset_number,
+            'serial_number' => $this->serial_number,
+            'brand' => $this->brandRef?->name ?? $this->brand,
+            'vendor' => $this->vendorRef?->name ?? $this->vendor,
             'pic_user_id' => $this->pic_user_id,
+            'pic_user' => $this->picUser ? [
+                'id' => $this->picUser->id,
+                'nama_lengkap' => $this->picUser->display_name,
+                'nip' => $this->picUser->nip,
+                'username' => $this->picUser->username,
+                'unit_id' => $this->picUser->unit_id,
+                'unit' => $this->picUser->unit?->nama_unit,
+            ] : null,
             'umur' => $this->age_display,
             'status_id' => $this->status_id,
             'condition_id' => $this->condition_id,
             'location_id' => $this->location_id,
             'asset_type_id' => $this->asset_type_id,
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

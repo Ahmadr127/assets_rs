@@ -31,7 +31,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Aset
     Route::middleware('api.permission:manage_fixed_assets')->group(function () {
         Route::get('assets', [FixedAssetApiController::class, 'index']);
+        Route::post('assets', [FixedAssetApiController::class, 'store']);
+        Route::get('master/options', [FixedAssetApiController::class, 'options']);
         Route::get('assets/{asset}', [FixedAssetApiController::class, 'show'])->whereNumber('asset');
+        Route::put('assets/{asset}', [FixedAssetApiController::class, 'update'])->whereNumber('asset');
+        Route::patch('assets/{asset}', [FixedAssetApiController::class, 'update'])->whereNumber('asset');
+        Route::delete('assets/{asset}', [FixedAssetApiController::class, 'destroy'])->whereNumber('asset');
         Route::get('handover-options', [AssetHandoverApiController::class, 'options']);
     });
 
@@ -49,5 +54,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('users', [UserApiController::class, 'index']);
         Route::get('users/{user}', [UserApiController::class, 'show'])->whereNumber('user');
         Route::get('units', [UserApiController::class, 'units']);
+        Route::post('sync/users', [UserApiController::class, 'sync']);
     });
 });
