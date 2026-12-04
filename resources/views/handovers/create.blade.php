@@ -44,7 +44,7 @@
                         <label for="handover_date" class="mb-1 block text-sm font-medium text-gray-700">Tanggal Serah Terima <span class="text-red-500">*</span></label>
                         <input type="date" name="handover_date" id="handover_date"
                                value="{{ old('handover_date', now()->toDateString()) }}"
-                               class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                               class="block w-full rounded-md border-gray-200 px-3 py-2 text-sm">
                         @error('handover_date')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                     </div>
 
@@ -91,7 +91,7 @@
                 <div>
                     <label for="notes" class="mb-1 block text-sm font-medium text-gray-700">Catatan</label>
                     <textarea name="notes" id="notes" rows="4"
-                              class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                              class="block w-full rounded-md border-gray-300 px-3 py-2 text-sm"
                               placeholder="Catatan kondisi, kelengkapan, atau keterangan lain">{{ old('notes') }}</textarea>
                     @error('notes')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
