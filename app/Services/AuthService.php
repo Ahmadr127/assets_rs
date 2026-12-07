@@ -43,8 +43,8 @@ class AuthService
     /**
      * Verifikasi kredensial tanpa membuat sesi.
      *
-     * Dipakai login web (lalu `Auth::login`) dan login API (lalu buat token
-     * Sanctum), sehingga aturan verifikasi hanya ada di satu tempat.
+     * Dipakai login web (lalu `Auth::login`) dan autentikasi API HTTP Basic,
+     * sehingga aturan verifikasi hanya ada di satu tempat.
      *
      * @param  array{login:string, password:string}  $credentials
      *

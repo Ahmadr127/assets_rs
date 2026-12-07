@@ -1,8 +1,8 @@
-# Assets RS — Sistem Manajemen Aset Rumah Sakit
+# Assets RS â€” Sistem Manajemen Aset Rumah Sakit
 
 Aplikasi manajemen aset tetap rumah sakit berbasis **Laravel 12**: pendataan aset, PIC, serah terima aset (berita acara + cetak), QR code label aset, dan import data dari Excel.
 
-Tabel `users` dan `units` di aplikasi ini adalah **replika** dari database `sistem-user`. Sinkronisasi berjalan **otomatis saat user login** (just-in-time) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users — tanpa perlu command line.
+Tabel `users` dan `units` di aplikasi ini adalah **replika** dari database `sistem-user`. Sinkronisasi berjalan **otomatis saat user login** (just-in-time) dan bisa ditarik sekaligus lewat tombol **Sinkronkan** di halaman Users â€” tanpa perlu command line.
 
 ---
 
@@ -47,14 +47,14 @@ php artisan key:generate
 # 6. Buat struktur tabel + data awal (role, permission, format cetak, admin)
 php artisan migrate --seed
 
-# 7. Build aset frontend (WAJIB — layout memakai @vite)
+# 7. Build aset frontend (WAJIB â€” layout memakai @vite)
 npm run build
 
 # 8. Jalankan aplikasi
 php artisan serve
 ```
 
-Buka `http://127.0.0.1:8000` — Anda akan diarahkan ke halaman login.
+Buka `http://127.0.0.1:8000` â€” Anda akan diarahkan ke halaman login.
 
 ---
 
@@ -85,7 +85,7 @@ DB_PASSWORD=password_anda
 
 > **Perhatian:** nilai bawaan `.env.example` masih `DB_DATABASE=starter`. Ganti menjadi `db_asset`.
 
-### 3.2 Database sumber user (`db_user`) — opsional
+### 3.2 Database sumber user (`db_user`) â€” opsional
 
 Hanya diperlukan bila Anda ingin **menyinkronkan** user & unit dari `sistem-user`. Tanpa koneksi ini, login user yang sudah ada di tabel lokal tetap berjalan; hanya penarikan user baru yang tidak bisa dilakukan.
 
@@ -96,7 +96,7 @@ SHARED_DB_DATABASE=db_user
 SHARED_DB_USERNAME=postgres
 SHARED_DB_PASSWORD=password_anda
 
-# Opsional — kontrol sinkronisasi otomatis
+# Opsional â€” kontrol sinkronisasi otomatis
 USERS_SYNC_ENABLED=true
 USERS_SYNC_JIT=true
 USERS_SYNC_COOLDOWN=60
@@ -104,8 +104,8 @@ USERS_SYNC_COOLDOWN=60
 
 Struktur yang diharapkan pada `db_user`:
 
-- `users` → `nama_lengkap`, `nip`, `username`, `email`, `password`, `unit_id`
-- `units` → `kode_unit`, `nama_unit`, `deskripsi_unit`, `status_unit`
+- `users` â†’ `nama_lengkap`, `nip`, `username`, `email`, `password`, `unit_id`
+- `units` â†’ `kode_unit`, `nama_unit`, `deskripsi_unit`, `status_unit`
 
 ### 3.3 Menggunakan SQLite untuk pengembangan
 
@@ -125,7 +125,7 @@ php artisan migrate --seed
 
 ## 4. Sinkronisasi User & Unit
 
-Tabel `users` dan `units` di aplikasi ini adalah replika `sistem-user`. Sinkronisasi **tidak wajib** dijalankan manual — ada dua jalur otomatis:
+Tabel `users` dan `units` di aplikasi ini adalah replika `sistem-user`. Sinkronisasi **tidak wajib** dijalankan manual â€” ada dua jalur otomatis:
 
 | Jalur | Kapan | Cakupan |
 |---|---|---|
@@ -203,7 +203,7 @@ Hak akses memakai tabel `permissions` + pivot `role_permission` (role disimpan d
 
 Catatan:
 
-- `manage_fixed_assets` **tidak** memberi akses ke Mapping PIC maupun serah terima — keduanya permission terpisah agar bisa didelegasikan.
+- `manage_fixed_assets` **tidak** memberi akses ke Mapping PIC maupun serah terima â€” keduanya permission terpisah agar bisa didelegasikan.
 - Permission aksi memakai `group = NULL`; permission menu memakai `group = 'menu'` dan dipakai sidebar untuk menyembunyikan menu.
 - Migration `2026_12_03_000008_add_pic_mapping_and_handover_permissions.php` menambahkan keempat permission baru dan memberikannya ke role `admin` saja (idempoten, aman dijalankan ulang).
 - Role `user` bawaan hanya punya `view_dashboard` + `menu_dashboard`. Beri permission tambahan lewat halaman **Roles** bila user perlu mengakses aset atau serah terima.
@@ -244,7 +244,7 @@ SESSION_SECURE_COOKIE=true
 
 ### Queue
 
-Bawaan `QUEUE_CONNECTION=sync` — import Excel diproses langsung dalam request, cocok untuk shared hosting tanpa worker.
+Bawaan `QUEUE_CONNECTION=sync` â€” import Excel diproses langsung dalam request, cocok untuk shared hosting tanpa worker.
 
 Bila memakai driver `database` (file besar, banyak baris), jalankan worker:
 
@@ -258,7 +258,7 @@ php artisan queue:work --tries=3
 
 | Perintah | Fungsi |
 |---|---|
-| `php artisan users:sync` | Sinkronkan seluruh user & unit dari `sistem-user` (opsional — UI & login sudah otomatis) |
+| `php artisan users:sync` | Sinkronkan seluruh user & unit dari `sistem-user` (opsional â€” UI & login sudah otomatis) |
 | `php artisan users:sync --dry-run` | Simulasi sinkronisasi tanpa menulis |
 | `php artisan assets:import-pic-aliases` | Impor teks PIC lama dari CSV ke tabel `pic_aliases` (status `pending`) |
 | `php artisan assets:map-pic --dry-run` | Tampilkan rencana pemetaan PIC |
@@ -326,7 +326,7 @@ php artisan config:clear
 Bagian `SHARED_DB_*` belum benar atau database `db_user` belum ada. Login user lokal **tetap berjalan**; hanya penarikan user baru yang tertunda. Perbaiki `.env`, lalu jalankan `php artisan config:clear` dan tekan tombol **Sinkronkan** di halaman Users.
 
 **Login gagal padahal user ada di `sistem-user`**
-Periksa pesan di `storage/logs/laravel.log`. Bila sumber tidak bisa dihubungi, aplikasi menyimpan status "tidak tersedia" selama `USERS_SYNC_COOLDOWN` detik — login akan gagal sampai masa tenggang habis dan koneksi pulih. Untuk memaksa percobaan ulang segera:
+Periksa pesan di `storage/logs/laravel.log`. Bila sumber tidak bisa dihubungi, aplikasi menyimpan status "tidak tersedia" selama `USERS_SYNC_COOLDOWN` detik â€” login akan gagal sampai masa tenggang habis dan koneksi pulih. Untuk memaksa percobaan ulang segera:
 
 ```bash
 php artisan cache:clear
@@ -345,17 +345,17 @@ php artisan optimize:clear
 
 ```
 app/
-├── Console/Commands/     users:sync, assets:map-pic, assets:import-pic-aliases
-├── Http/
-│   ├── Controllers/      controller tipis (menerjemahkan request → service)
-│   │   └── Api/          endpoint JSON (aset, serah terima, user, auth token)
-│   ├── Middleware/       CheckPermission (web), CheckApiPermission (JSON)
-│   ├── Requests/         validasi & otorisasi form
-│   ├── Resources/        bentuk JSON untuk API
-│   └── Responses/        penyusunan view/redirect/json
-├── Models/               FixedAsset, User (replika), Unit, AssetHandover, PicAlias, ...
-├── Policies/             otorisasi kepemilikan batch import
-└── Services/             logika bisnis (aset, handover, import, sinkronisasi user, QR)
+â”œâ”€â”€ Console/Commands/     users:sync, assets:map-pic, assets:import-pic-aliases
+â”œâ”€â”€ Http/
+â”‚   â”œâ”€â”€ Controllers/      controller tipis (menerjemahkan request â†’ service)
+â”‚   â”‚   â””â”€â”€ Api/          endpoint JSON (aset, serah terima, user, auth Basic)
+â”‚   â”œâ”€â”€ Middleware/       CheckPermission (web), CheckApiPermission (JSON)
+â”‚   â”œâ”€â”€ Requests/         validasi & otorisasi form
+â”‚   â”œâ”€â”€ Resources/        bentuk JSON untuk API
+â”‚   â””â”€â”€ Responses/        penyusunan view/redirect/json
+â”œâ”€â”€ Models/               FixedAsset, User (replika), Unit, AssetHandover, PicAlias, AuditLog, ...
+â”œâ”€â”€ Policies/             otorisasi kepemilikan batch import
+â””â”€â”€ Services/             logika bisnis (aset, handover, import, sinkronisasi user, QR, audit log)
 
 config/imports.php        daftar kolom mapping & status unduhan import
 database/migrations/      skema database
@@ -363,7 +363,7 @@ database/seeders/         role, permission, menu, format cetak, admin
 docs/                     desain teknis, rencana, task board, template CSV
 resources/views/          Blade + Tailwind
 routes/web.php            seluruh route web
-routes/api.php            seluruh route API (Bearer token Sanctum)
+routes/api.php            seluruh route API (HTTP Basic username + password)
 ```
 
 ---
@@ -372,7 +372,7 @@ routes/api.php            seluruh route API (Bearer token Sanctum)
 
 | Dokumen | Isi |
 |---|---|
-| `docs/API.md` | Referensi API JSON (autentikasi token, aset, serah terima, user) |
+| `docs/API.md` | Referensi API JSON (autentikasi username/password, aset, serah terima, user) |
 | `docs/DESIGN-OPSI-B.md` | Desain teknis arsitektur replika user/unit |
 | `docs/PLAN-SINKRONISASI-USER-UNIT.md` | Rencana lengkap & analisis |
 | `docs/TASKS-SINKRONISASI-USER-UNIT.md` | Task board, decision log, daftar issue |

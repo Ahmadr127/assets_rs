@@ -6,27 +6,8 @@ use App\Http\Controllers\Api\FixedAssetApiController;
 use App\Http\Controllers\Api\UserApiController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Didaftarkan di bootstrap/app.php dengan prefix /api dan middleware `api`.
-| Autentikasi memakai Bearer token Sanctum (POST /api/login).
-|
-| Permission mengikuti permission web yang sama, sehingga satu role berlaku
-| untuk UI maupun API:
-| - manage_fixed_assets  : daftar & detail aset, opsi serah terima
-| - manage_asset_handovers: riwayat & pembuatan serah terima
-| - manage_users         : daftar user & unit untuk memilih PIC
-|
-*/
-
-Route::post('login', [AuthApiController::class, 'login'])->middleware('throttle:10,1');
-
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['throttle:120,1', 'auth.api.basic'])->group(function () {
     Route::get('me', [AuthApiController::class, 'me']);
-    Route::post('logout', [AuthApiController::class, 'logout']);
 
     // Aset
     Route::middleware('api.permission:manage_fixed_assets')->group(function () {

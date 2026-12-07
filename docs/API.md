@@ -1,14 +1,15 @@
 # API Assets RS
 
 API JSON untuk integrasi aset, serah terima, dan user. Autentikasi memakai
-**Bearer token Sanctum**. Semua endpoint berada di prefix `/api`.
+**HTTP Basic (username + password)** pada setiap request. Tidak ada token.
+Semua endpoint berada di prefix `/api`.
 
 - Base URL lokal: `http://127.0.0.1:8000/api`
 - Header wajib: `Accept: application/json`
-- Header terautentikasi: `Authorization: Bearer <token>`
+- Header autentikasi: `Authorization: Basic <base64(username:password)>`
 
 Permission yang dipakai **sama dengan permission web**, jadi satu role berlaku
-untuk UI maupun API.
+untuk UI maupun API. Username boleh berupa `username` atau `email`.
 
 ---
 
@@ -55,69 +56,91 @@ Validasi gagal (HTTP 422):
 }
 ```
 
-Kode status yang dipakai: `200` OK, `201` dibuat, `401` belum login/token
-dicabut, `403` tidak punya permission, `404` data tidak ditemukan,
-`422` validasi gagal, `429` terlalu banyak percobaan login.
+Kode status yang dipakai: `200` OK, `201` dibuat, `401` kredensial tidak ada
+atau salah, `403` tidak punya permission, `404` data tidak ditemukan,
+`422` validasi gagal, `429` terlalu banyak permintaan.
 
 ---
 
 ## 2. Autentikasi
 
-### POST /api/login
+Setiap request API memakai **HTTP Basic**:
 
-Body:
-
-| Field | Wajib | Keterangan |
-|---|---|---|
-| `login` | ya | username **atau** email |
-| `password` | ya | password |
-| `device_name` | tidak | nama token, default `api` |
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/login \
-  -H "Accept: application/json" \
-  -H "Content-Type: application/json" \
-  -d '{"login":"admin","password":"rahasia","device_name":"mobile"}'
+```text
+Authorization: Basic base64(username:password)
 ```
 
-Response:
+Tidak ada endpoint login dan tidak ada token yang diterbitkan/dicabut.
+Kredensial diverifikasi pada setiap request memakai jalur yang sama dengan
+login web, termasuk just-in-time sync dari `sistem-user`.
+
+| Field | Keterangan |
+|---|---|
+| username | `username` atau `email` user aset |
+| password | password yang sama dengan login web |
+
+Contoh curl:
+
+```bash
+curl "http://127.0.0.1:8000/api/me" \
+  -H "Accept: application/json" \
+  -u "admin:rahasia"
+```
+
+`curl -u` otomatis mengirim header Basic. Bila memakai HTTP client lain:
+
+```text
+Authorization: Basic YWRtaW46cmFoYXNpYQ==
+```
+
+### GET /api/me
+
+Profil user yang sedang terautentikasi.
 
 ```json
 {
   "success": true,
-  "message": "Login berhasil",
+  "message": "Profil user",
   "data": {
-    "token": "1|xxxxxxxxxxxxxxxxxxxxxxxx",
-    "token_type": "Bearer",
-    "user": {
-      "id": 1,
-      "nama_lengkap": "Administrator",
-      "nip": "20120001",
-      "username": "admin",
-      "email": "administrator@rsazra.co.id",
-      "unit_id": 1,
-      "unit": "Administrator",
-      "kode_unit": "UNIT001",
-      "role": "Administrator"
-    }
+    "id": 1,
+    "nama_lengkap": "Administrator",
+    "nip": "20120001",
+    "username": "admin",
+    "email": "administrator@rsazra.co.id",
+    "unit_id": 1,
+    "unit": "Administrator",
+    "kode_unit": "UNIT001",
+    "role": "Administrator"
   }
 }
 ```
 
-Login dibatasi 10 percobaan per menit. Verifikasi kredensial memakai jalur yang
-sama dengan login web, termasuk just-in-time sync dari `sistem-user`.
+### Konfigurasi aplikasi integrasi
 
-### GET /api/me
+Tidak perlu API token. Simpan username/password di `.env` aplikasi pemanggil:
 
-Profil pemilik token.
+```env
+ASSETS_API_URL=https://domain-assets-rs/api
+ASSETS_API_USERNAME=username_api
+ASSETS_API_PASSWORD=password_api
+ASSETS_API_TIMEOUT=10000
+```
 
-### POST /api/logout
+Hapus/abaikan variabel lama `ASSETS_API_TOKEN`. Restart aplikasi integrasi
+setelah mengubah `.env`.
 
-Mencabut **token yang dipakai pada permintaan itu saja**. Token lain (mis.
-perangkat lain) tetap aktif.
+**Catatan keamanan:**
+- Wajib HTTPS di production; Basic Auth mengirim kredensial yang hanya
+  di-encode base64, bukan dienkripsi.
+- Gunakan akun khusus integrasi dengan permission seminimal mungkin
+  (`manage_fixed_assets`, `manage_asset_handovers`, `manage_users` sesuai
+  kebutuhan).
+- Endpoint API dibatasi 120 request/menit per IP/user. Kredensial salah tetap
+  ditolak dengan `401` dan header `WWW-Authenticate`.
+- Tidak ada `POST /api/logout`; untuk "keluar" cukup berhenti mengirim
+  kredensial atau ganti password akun.
 
 ---
-
 ## 3. Aset
 
 Permission: `manage_fixed_assets`.
@@ -137,13 +160,13 @@ Query parameter:
 | `condition_id` | filter kondisi |
 | `pic_status` | `linked` (sudah terhubung user) atau `unlinked` (masih teks) |
 | `date_from`, `date_to` | rentang `efektif_mulai` (`YYYY-MM-DD`) |
-| `per_page` | 1–100, default 15 |
+| `per_page` | 1Ã¢â‚¬â€œ100, default 15 |
 | `page` | halaman |
 
 ```bash
 curl "http://127.0.0.1:8000/api/assets?q=monitor&per_page=10" \
   -H "Accept: application/json" \
-  -H "Authorization: Bearer $TOKEN"
+  -u "$ASSETS_API_USERNAME:$ASSETS_API_PASSWORD"
 ```
 
 Satu item berisi kolom tabel index:
@@ -182,7 +205,7 @@ Catatan field:
 - `tipe`/`lokasi`/`status`/`kondisi` memakai nama master; bila FK masih kosong
   dipakai teks legacy (data lama yang belum dinormalisasi).
 - `status_id`/`condition_id`/`location_id` bisa `null` walau `status`/`kondisi`
-  terisi — ini kondisi data lama, bukan bug.
+  terisi Ã¢â‚¬â€ ini kondisi data lama, bukan bug.
 
 ### GET /api/assets/{id}
 
@@ -277,7 +300,7 @@ Body (`application/json`):
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/assets/3845/handovers" \
   -H "Accept: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
+  -u "$ASSETS_API_USERNAME:$ASSETS_API_PASSWORD" \
   -H "Content-Type: application/json" \
   -d '{"to_user_id":19,"handover_date":"2026-12-03","notes":"Serah terima unit"}'
 ```
@@ -311,13 +334,13 @@ Aturan yang ditegakkan service (response `422` bila dilanggar):
 - `to_user_id` harus ada di tabel user aset (replika sistem-user).
 - PIC baru tidak boleh sama dengan PIC lama.
 - Nomor dokumen dibuat otomatis dengan format `BAST/{tahun}/{urut:4}`.
-- Aset hanya berubah PIC lewat serah terima — tidak ada endpoint lain yang
+- Aset hanya berubah PIC lewat serah terima Ã¢â‚¬â€ tidak ada endpoint lain yang
   mengubah `pic_user_id`.
 
 ### GET /api/handovers/{id}/attachment
 
-Mengunduh lampiran. `404` bila tidak ada lampiran. Memerlukan token; file
-disimpan di disk privat (`storage/app/local/handovers`).
+Mengunduh lampiran. `404` bila tidak ada lampiran. Memerlukan kredensial
+Basic; file disimpan di disk privat (`storage/app/local/handovers`).
 
 ### GET /api/handover-options
 
@@ -349,7 +372,7 @@ Daftar user aset (replika) untuk memilih PIC baru.
 | `q` | cari nama, NIP, username, atau email |
 | `unit_id` | filter unit |
 | `role_id` | filter role |
-| `per_page` (1–100, default 20), `page` | paginasi |
+| `per_page` (1Ã¢â‚¬â€œ100, default 20), `page` | paginasi |
 
 ```json
 {
@@ -381,9 +404,7 @@ Seluruh unit untuk filter/pilihan.
 
 | Method | Endpoint | Permission |
 |---|---|---|
-| POST | `/api/login` | — (throttle 10/menit) |
-| GET | `/api/me` | token valid |
-| POST | `/api/logout` | token valid |
+| GET | `/api/me` | Basic Auth |
 | GET | `/api/assets` | `manage_fixed_assets` |
 | GET | `/api/assets/{id}` | `manage_fixed_assets` |
 | GET | `/api/handover-options` | `manage_fixed_assets` |
@@ -402,51 +423,54 @@ Seluruh unit untuk filter/pilihan.
 
 ```bash
 BASE=http://127.0.0.1:8000/api
+USER=admin
+PASS=rahasia
 
-# 1. Login, ambil token
-TOKEN=$(curl -s -X POST $BASE/login \
-  -H "Accept: application/json" -H "Content-Type: application/json" \
-  -d '{"login":"admin","password":"rahasia"}' | jq -r '.data.token')
+# 1. Cek kredensial dan profil
+curl -s "$BASE/me" -H "Accept: application/json" \
+  -u "$USER:$PASS" | jq '.data.username'
 
 # 2. Cari aset
 curl -s "$BASE/assets?q=monitor" -H "Accept: application/json" \
-  -H "Authorization: Bearer $TOKEN" | jq '.data[0]'
+  -u "$USER:$PASS" | jq '.data[0]'
 
 # 3. Cari calon PIC
 curl -s "$BASE/users?q=ade" -H "Accept: application/json" \
-  -H "Authorization: Bearer $TOKEN" | jq '.data[0].id'
+  -u "$USER:$PASS" | jq '.data[0].id'
 
 # 4. Buat serah terima
 curl -s -X POST "$BASE/assets/3845/handovers" \
-  -H "Accept: application/json" -H "Authorization: Bearer $TOKEN" \
+  -H "Accept: application/json" -u "$USER:$PASS" \
   -H "Content-Type: application/json" \
   -d '{"to_user_id":19,"handover_date":"2026-12-03"}' | jq '.data.document_number'
 
 # 5. Riwayat aset
 curl -s "$BASE/assets/3845/handovers" -H "Accept: application/json" \
-  -H "Authorization: Bearer $TOKEN" | jq '.data.handovers'
-
-# 6. Logout
-curl -s -X POST "$BASE/logout" -H "Accept: application/json" \
-  -H "Authorization: Bearer $TOKEN"
+  -u "$USER:$PASS" | jq '.data.handovers'
 ```
 
 ---
 
 ## 8. Catatan Teknis
 
-- **Setup pertama kali:** `php artisan migrate` (membuat tabel
-  `personal_access_tokens`).
-- **Membuat token tanpa login** (mis. untuk integrasi server-ke-server):
-  ```php
-  $token = App\Models\User::find(1)->createToken('integrasi')->plainTextToken;
+- **Setup pertama kali:** `php artisan migrate` (termasuk tabel `audit_logs`).
+- **Tidak ada token:** tabel `personal_access_tokens` dari versi lama boleh
+  dibiarkan; aplikasi tidak lagi membuat/membacanya. Tidak ada endpoint
+  `POST /api/login` maupun `POST /api/logout`.
+- **Audit log otomatis:** setiap perubahan model Eloquent
+  (`created`/`updated`/`deleted`/`restored`) dicatat ke tabel `audit_logs`:
+  user pelaku, tipe & id data, nilai lama/baru, URL, method, IP, dan user agent.
+  Password/token/secret disimpan sebagai `[REDACTED]`.
+  ```sql
+  SELECT * FROM audit_logs ORDER BY id DESC LIMIT 50;
   ```
-  Simpan token di tempat aman; nilai mentah hanya muncul sekali.
-- **Mencabut semua token user:** `$user->tokens()->delete();`
-- **Token tidak kedaluwarsa** secara default. Untuk menambahkan masa berlaku,
-  set `expiration` di `config/sanctum.php` (menit).
-- **Permission gagal** → `403` dengan pesan nama permission, bukan redirect ke
+  Mass update/delete lewat query builder tidak memicu event Eloquent; operasi
+  semacam itu ditangani eksplisit di service terkait (mis. pemetaan PIC).
+- **Permission gagal** -> `403` dengan pesan nama permission, bukan redirect ke
   login (middleware `api.permission`).
-- **Belum ada rate limit khusus** untuk endpoint data; bila perlu, tambahkan
-  `throttle:60,1` pada grup route di `routes/api.php`.
-- Test kontrak API: `php artisan test --filter=ApiTest` (14 test).
+- **Rate limit:** grup API dibatasi `120` request/menit per IP/user.
+- **Basic Auth + Apache:** pastikan header `Authorization` diteruskan ke PHP.
+  `public/.htaccess` sudah memuat aturan `HTTP:Authorization`.
+- **Wajib HTTPS** di production agar username/password tidak dikirim terbuka.
+- Test kontrak API: `php artisan test --filter=ApiTest` dan
+  `php artisan test --filter=AuditLogTest`.

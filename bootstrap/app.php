@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
             Request::HEADER_X_FORWARDED_PORT |
             Request::HEADER_X_FORWARDED_PROTO |
             Request::HEADER_X_FORWARDED_AWS_ELB);
+
+        // API memakai HTTP Basic (username + password), bukan token.
+        $middleware->alias([
+            'auth.api.basic' => \App\Http\Middleware\AuthenticateApiWithBasicAuth::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

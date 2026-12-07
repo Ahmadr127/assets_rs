@@ -151,9 +151,7 @@ class PicMappingService
             ]);
         }
 
-        return FixedAsset::where('pic', $alias->alias)->update([
-            'pic_user_id' => $alias->user_id,
-        ]);
+        return $this->applyToAssets($alias->alias, (int) $alias->user_id);
     }
 
     /**
@@ -180,13 +178,35 @@ class PicMappingService
                     }
 
                     $stats['aliases']++;
-                    $stats['assets'] += FixedAsset::where('pic', $alias->alias)->update([
-                        'pic_user_id' => $alias->user_id,
-                    ]);
+                    $stats['assets'] += $this->applyToAssets($alias->alias, (int) $alias->user_id);
                 }
             });
 
         return $stats;
+    }
+
+    /**
+     * Terapkan alias ke aset satu per satu agar event Eloquent (dan audit log)
+     * tetap berjalan. Mass update query builder tidak memicu event model.
+     */
+    private function applyToAssets(string $legacyPic, int $userId): int
+    {
+        $count = 0;
+
+        FixedAsset::query()
+            ->where('pic', $legacyPic)
+            ->orderBy('id')
+            ->chunkById(200, function (Collection $assets) use ($userId, &$count): void {
+                foreach ($assets as $asset) {
+                    if ((int) $asset->pic_user_id !== $userId) {
+                        $asset->update(['pic_user_id' => $userId]);
+                    }
+
+                    $count++;
+                }
+            });
+
+        return $count;
     }
 
     /**

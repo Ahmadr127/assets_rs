@@ -9,6 +9,8 @@ use Illuminate\Support\Collection;
 
 class RoleService
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     /**
      * @param  array{search?:string|null, date_from?:string|null, date_to?:string|null}  $filters
      */
@@ -51,7 +53,10 @@ class RoleService
             'description' => $data['description'] ?? null,
         ]);
 
-        $role->permissions()->sync($data['permissions'] ?? []);
+        $permissionIds = $data['permissions'] ?? [];
+
+        $role->permissions()->sync($permissionIds);
+        $this->auditPermissionChanges($role, [], $permissionIds);
 
         return $role;
     }
@@ -64,7 +69,11 @@ class RoleService
             'description' => $data['description'] ?? null,
         ]);
 
-        $role->permissions()->sync($data['permissions'] ?? []);
+        $oldPermissionIds = $role->permissions()->pluck('permissions.id')->all();
+        $permissionIds = $data['permissions'] ?? [];
+
+        $role->permissions()->sync($permissionIds);
+        $this->auditPermissionChanges($role, $oldPermissionIds, $permissionIds);
 
         return $role;
     }
@@ -72,5 +81,32 @@ class RoleService
     public function delete(Role $role): void
     {
         $role->delete();
+    }
+
+    /**
+     * Perubahan tabel pivot role_permission tidak memicu event Eloquent,
+     * jadi dicatat eksplisit sebagai perubahan relasi `permissions`.
+     *
+     * @param  array<int, int|string>  $old
+     * @param  array<int, int|string>  $new
+     */
+    private function auditPermissionChanges(Role $role, array $old, array $new): void
+    {
+        $old = array_values(array_unique(array_map('intval', $old)));
+        $new = array_values(array_unique(array_map('intval', $new)));
+
+        sort($old);
+        sort($new);
+
+        if ($old === $new) {
+            return;
+        }
+
+        $this->audit->record(
+            'updated',
+            $role,
+            ['permissions' => $old],
+            ['permissions' => $new]
+        );
     }
 }
