@@ -14,6 +14,11 @@ Route::middleware(['throttle:120,1', 'auth.api.basic'])->group(function () {
         Route::get('assets', [FixedAssetApiController::class, 'index']);
         Route::post('assets', [FixedAssetApiController::class, 'store']);
         Route::get('master/options', [FixedAssetApiController::class, 'options']);
+
+        // Daftar & detail khusus satu tipe (mis. /assets/tipe/komputer).
+        Route::get('assets/tipe/{tipe}', [FixedAssetApiController::class, 'byType']);
+        Route::get('assets/tipe/{tipe}/{asset}', [FixedAssetApiController::class, 'showByType'])->whereNumber('asset');
+
         Route::get('assets/{asset}', [FixedAssetApiController::class, 'show'])->whereNumber('asset');
         Route::put('assets/{asset}', [FixedAssetApiController::class, 'update'])->whereNumber('asset');
         Route::patch('assets/{asset}', [FixedAssetApiController::class, 'update'])->whereNumber('asset');

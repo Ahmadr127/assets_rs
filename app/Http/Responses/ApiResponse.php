@@ -41,13 +41,16 @@ class ApiResponse
 
     /**
      * Response untuk data berpaginasi: item di `data`, ringkasan di `meta`.
+     *
+     * @param  array<string, mixed>  $extraMeta  meta tambahan (mis. info tipe aset)
      */
     public static function paginated(
         LengthAwarePaginator $paginator,
         mixed $items,
-        string $message = 'OK'
+        string $message = 'OK',
+        array $extraMeta = []
     ): JsonResponse {
-        return self::success($items, $message, 200, self::meta($paginator));
+        return self::success($items, $message, 200, self::meta($paginator) + $extraMeta);
     }
 
     /**

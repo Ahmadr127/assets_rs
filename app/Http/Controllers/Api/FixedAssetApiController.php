@@ -58,6 +58,48 @@ class FixedAssetApiController extends Controller
         return ApiResponse::paginated($assets, $items, 'Daftar aset');
     }
 
+    
+    public function byType(Request $request, string $tipe): JsonResponse
+    {
+        $type = $this->service->findType($tipe);
+
+        if (! $type) {
+            return ApiResponse::error(
+                'Tipe aset "'.$tipe.'" tidak ditemukan. Gunakan id, nama, slug, atau kata kunci yang unik.',
+                404
+            );
+        }
+
+        $filters = $request->only([
+            'q',
+            'status_id',
+            'condition_id',
+            'date_from',
+            'date_to',
+            'pic_status',
+            'pic_user_id',
+            'unit_id',
+            'location_id',
+        ]);
+
+        $assets = $this->service->paginateByType($type, $filters, $this->perPage($request));
+
+        // Nomor urut global (lanjut antar halaman), sesuai kolom "No".
+        $start = ($assets->currentPage() - 1) * $assets->perPage();
+
+        $items = collect($assets->items())
+            ->values()
+            ->map(fn (FixedAsset $asset, int $index) => (new FixedAssetResource($asset))
+                ->withNo($start + $index + 1));
+
+        return ApiResponse::paginated(
+            $assets,
+            $items,
+            'Daftar aset tipe '.$type->name,
+            ['asset_type' => ['id' => $type->id, 'name' => $type->name]]
+        );
+    }
+
     /**
      * GET /api/assets/{asset}
      *
@@ -65,6 +107,38 @@ class FixedAssetApiController extends Controller
      * serah terima terakhir.
      */
     public function show(FixedAsset $asset): JsonResponse
+    {
+        return $this->detailResponse($asset);
+    }
+
+    /**
+     * GET /api/assets/tipe/{tipe}/{asset}
+     *
+     * Detail aset yang dipastikan termasuk tipe pada URL. Dipakai aplikasi
+     * yang hanya boleh membaca satu jenis peralatan.
+     */
+    public function showByType(string $tipe, FixedAsset $asset): JsonResponse
+    {
+        $type = $this->service->findType($tipe);
+
+        if (! $type) {
+            return ApiResponse::error(
+                'Tipe aset "'.$tipe.'" tidak ditemukan. Gunakan id, nama, slug, atau kata kunci yang unik.',
+                404
+            );
+        }
+
+        if ((int) $asset->asset_type_id !== (int) $type->id) {
+            return ApiResponse::error(
+                'Aset #'.$asset->id.' bukan bagian dari tipe '.$type->name.'.',
+                404
+            );
+        }
+
+        return $this->detailResponse($asset);
+    }
+
+    private function detailResponse(FixedAsset $asset): JsonResponse
     {
         $asset->load([
             'location',

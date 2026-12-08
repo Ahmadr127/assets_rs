@@ -189,6 +189,64 @@ class ApiTest extends TestCase
             ->assertJsonPath('data.0.kode', 'AST-LAIN');
     }
 
+    public function test_daftar_aset_per_tipe_hanya_mengembalikan_tipe_itu(): void
+    {
+        $type = AssetType::create(['name' => 'F/A PERALATAN KOMPUTER']);
+        $computer = FixedAsset::create([
+            'kode' => 'AST-KOMP-1',
+            'nama_fixed_asset' => 'PC Rakit',
+            'asset_type_id' => $type->id,
+        ]);
+
+        $headers = $this->basicHeaders($this->admin);
+
+        // Kunci bisa slug, nama tanpa prefiks, atau kata kunci unik.
+        foreach (['komputer', 'peralatan-komputer', 'PERALATAN KOMPUTER'] as $key) {
+            $this->getJson('/api/assets/tipe/'.$key, $headers)
+                ->assertOk()
+                ->assertJsonPath('meta.total', 1)
+                ->assertJsonPath('meta.asset_type.id', $type->id)
+                ->assertJsonPath('meta.asset_type.name', 'F/A PERALATAN KOMPUTER')
+                ->assertJsonPath('data.0.id', $computer->id)
+                ->assertJsonPath('data.0.tipe', 'F/A PERALATAN KOMPUTER');
+        }
+
+        // Tipe lain tidak ikut terbawa.
+        $this->getJson('/api/assets', $headers)->assertJsonPath('meta.total', 2);
+    }
+
+    public function test_detail_aset_per_tipe_menolak_aset_tipe_lain(): void
+    {
+        $type = AssetType::create(['name' => 'F/A PERALATAN KOMPUTER']);
+        $computer = FixedAsset::create([
+            'kode' => 'AST-KOMP-2',
+            'nama_fixed_asset' => 'Laptop',
+            'asset_type_id' => $type->id,
+        ]);
+
+        $headers = $this->basicHeaders($this->admin);
+
+        $this->getJson('/api/assets/tipe/komputer/'.$computer->id, $headers)
+            ->assertOk()
+            ->assertJsonPath('data.id', $computer->id)
+            ->assertJsonPath('data.tipe', 'F/A PERALATAN KOMPUTER');
+
+        $this->getJson('/api/assets/tipe/komputer/'.$this->asset->id, $headers)
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_tipe_ambigu_dan_tidak_dikenal_menghasilkan_404(): void
+    {
+        AssetType::create(['name' => 'F/A PERALATAN MEDIS']);
+        AssetType::create(['name' => 'F/A PERALATAN UMUM DAN KANTOR']);
+
+        $headers = $this->basicHeaders($this->admin);
+
+        $this->getJson('/api/assets/tipe/peralatan', $headers)->assertNotFound();
+        $this->getJson('/api/assets/tipe/tidak-ada', $headers)->assertNotFound();
+    }
+
     public function test_detail_aset_memuat_relasi_dan_pic(): void
     {
         $this->asset->update(['pic_user_id' => $this->admin->id, 'pic' => 'Admin Api']);

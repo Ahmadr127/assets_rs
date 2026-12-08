@@ -236,6 +236,85 @@ Detail satu aset: seluruh field daftar ditambah `deskripsi`, `vendor`, `brand`,
 }
 ```
 
+### GET /api/assets/tipe/{tipe}
+
+Daftar aset **hanya untuk satu tipe** (mis. `komputer`). Endpoint ini memakai
+query yang dioptimalkan: filter langsung pada `asset_type_id`, kolom ringan,
+relasi seperlunya, dan index gabungan `(asset_type_id, created_at, id)`.
+
+`{tipe}` menerima salah satu bentuk berikut:
+
+| Bentuk | Contoh |
+|---|---|
+| id tipe | `3` |
+| nama tanpa prefiks `F/A` | `PERALATAN KOMPUTER` |
+| slug | `peralatan-komputer` |
+| kata kunci unik | `komputer`, `medis`, `kendaraan` |
+
+Catatan: nama lengkap memakai garis miring (`F/A ...`). Untuk URL, pakai
+slug atau bentuk tanpa prefiks, mis. `peralatan-komputer`; garis miring pada
+path tidak didukung router.
+
+Kata kunci yang cocok ke lebih dari satu tipe (mis. `peralatan`) akan ditolak
+`404` karena ambigu.
+
+Query parameter sama dengan `GET /api/assets`, kecuali `asset_type_id`
+(diabaikan karena tipe sudah ditentukan URL):
+
+| Parameter | Keterangan |
+|---|---|
+| `q` | pencarian teks bebas: nama aset, kode, kode manual, asset number, lokasi, PIC |
+| `status_id` | filter status |
+| `condition_id` | filter kondisi |
+| `pic_status` | `linked` atau `unlinked` |
+| `pic_user_id` | filter PIC terhubung |
+| `unit_id` | filter unit PIC |
+| `location_id` | filter lokasi |
+| `date_from`, `date_to` | rentang `efektif_mulai` (`YYYY-MM-DD`) |
+| `per_page` | 1–100, default 15 |
+| `page` | halaman |
+
+```bash
+curl "http://127.0.0.1:8000/api/assets/tipe/komputer?per_page=10" \
+  -H "Accept: application/json" \
+  -u "$ASSETS_API_USERNAME:$ASSETS_API_PASSWORD"
+```
+
+Bentuk item sama dengan `GET /api/assets`. `meta` menambahkan info tipe:
+
+```json
+{
+  "success": true,
+  "message": "Daftar aset tipe F/A PERALATAN KOMPUTER",
+  "data": [ ... ],
+  "meta": {
+    "current_page": 1,
+    "per_page": 10,
+    "total": 716,
+    "last_page": 72,
+    "from": 1,
+    "to": 10,
+    "asset_type": {
+      "id": 3,
+      "name": "F/A PERALATAN KOMPUTER"
+    }
+  }
+}
+```
+
+### GET /api/assets/tipe/{tipe}/{id}
+
+Detail aset yang dipastikan termasuk tipe pada URL. Bila aset ada tetapi
+tipenya berbeda, response `404` (bukan membocorkan data tipe lain).
+
+```bash
+curl "http://127.0.0.1:8000/api/assets/tipe/komputer/123" \
+  -H "Accept: application/json" \
+  -u "$ASSETS_API_USERNAME:$ASSETS_API_PASSWORD"
+```
+
+Isi `data` sama dengan `GET /api/assets/{id}`.
+
 ---
 
 ## 4. Serah Terima
@@ -406,6 +485,8 @@ Seluruh unit untuk filter/pilihan.
 |---|---|---|
 | GET | `/api/me` | Basic Auth |
 | GET | `/api/assets` | `manage_fixed_assets` |
+| GET | `/api/assets/tipe/{tipe}` | `manage_fixed_assets` |
+| GET | `/api/assets/tipe/{tipe}/{id}` | `manage_fixed_assets` |
 | GET | `/api/assets/{id}` | `manage_fixed_assets` |
 | GET | `/api/handover-options` | `manage_fixed_assets` |
 | GET | `/api/handovers` | `manage_asset_handovers` |
