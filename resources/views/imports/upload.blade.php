@@ -70,7 +70,8 @@
                                     <li>Kode akan di-generate otomatis jika tidak diisi (Format: FA20250105-0001)</li>
                                     <li>Format tanggal: YYYY-MM-DD atau DD/MM/YYYY</li>
                                     <li>Taksiran umur dalam satuan tahun (angka)</li>
-                                    <li>Sistem akan mendeteksi duplikasi berdasarkan Kode atau Nama+Lokasi</li>
+                                    <li>PIC tidak diimpor — perpindahan PIC hanya lewat menu Serah Terima Aset</li>
+                                    <li>Sistem akan mendeteksi duplikasi berdasarkan Kode Manual atau Nama+Lokasi</li>
                                 </ul>
                             </div>
                         </div>
@@ -92,9 +93,8 @@
             </div>
             <div class="p-6">
                 <p class="text-gray-600 mb-4">Download template Excel untuk memudahkan proses import:</p>
-                <a href="{{ asset('templates/fixed_assets_import_template.xlsx') }}" 
-                   class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors" 
-                   download>
+                <a href="{{ route('imports.template') }}"
+                   class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors">
                     <i class="fas fa-download mr-2"></i>Download Template
                 </a>
             </div>

@@ -24,6 +24,33 @@ class ExcelImportService
     }
 
     /**
+     * Field yang tidak boleh masuk ke `fixed_assets` lewat import.
+     *
+     * PIC sengaja dikecualikan: perpindahan PIC hanya lewat serah terima agar
+     * riwayat `asset_handovers` tidak bolong.
+     *
+     * @return list<string>
+     */
+    protected function ignoredFields(): array
+    {
+        return array_values((array) config('imports.ignored_fields', ['pic', 'pic_user_id']));
+    }
+
+    /**
+     * Buang field terlarang dari hasil mapping.
+     *
+     * Mapping batch lama bisa saja masih menyebut `pic`/`pic_user_id`; nilai
+     * itu diabaikan tanpa membuat proses gagal.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function withoutIgnoredFields(array $data): array
+    {
+        return array_diff_key($data, array_flip($this->ignoredFields()));
+    }
+
+    /**
      * Detect headers from Excel file
      */
     public function detectHeaders(ImportBatch $batch): array
@@ -121,7 +148,30 @@ class ExcelImportService
 
         $normalized = strtolower(trim($excelHeader));
 
-        return $mappings[$normalized] ?? null;
+        if (isset($mappings[$normalized])) {
+            return $mappings[$normalized];
+        }
+
+        // Label template memakai teks manusia, mis. "Kode (Auto-generated
+        // jika kosong)". Buang keterangan dalam tanda kurung lalu cocokkan
+        // lagi, baik ke alias di atas maupun ke label `config/imports.fields`.
+        $withoutNote = strtolower(trim(preg_replace('/\s*\([^)]*\)\s*/', ' ', $excelHeader)));
+
+        if ($withoutNote !== '' && isset($mappings[$withoutNote])) {
+            return $mappings[$withoutNote];
+        }
+
+        foreach ((array) config('imports.fields', []) as $field => $label) {
+            $label = strtolower(trim((string) $label));
+            $labelWithoutNote = strtolower(trim(preg_replace('/\s*\([^)]*\)\s*/', ' ', (string) $label)));
+
+            if ($normalized === $label || $normalized === $labelWithoutNote
+                || ($withoutNote !== '' && $withoutNote === $labelWithoutNote)) {
+                return $field;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -135,6 +185,7 @@ class ExcelImportService
             $worksheet = $spreadsheet->getActiveSheet();
 
             $mappingConfig = $batch->mapping_config ?? [];
+            $ignoredFields = $this->ignoredFields();
             $data = [];
             $rowIndex = 1; // Start from 1 (header row)
 
@@ -163,7 +214,7 @@ class ExcelImportService
                     // Map to database field if configured
                     if (isset($mappingConfig[$column])) {
                         $dbField = $mappingConfig[$column];
-                        if ($dbField && $dbField !== 'skip') {
+                        if ($dbField && $dbField !== 'skip' && ! in_array($dbField, $ignoredFields, true)) {
                             $mappedData[$dbField] = $this->formatValue($value, $dbField);
                         }
                     }
@@ -319,7 +370,7 @@ class ExcelImportService
             DB::beginTransaction();
 
             try {
-                $mappedData = $item['mapped_data'];
+                $mappedData = $this->withoutIgnoredFields($item['mapped_data']);
 
                 // Check if this is an update action and item has existing_record_id
                 $isUpdate = false;

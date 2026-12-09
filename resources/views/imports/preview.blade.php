@@ -134,7 +134,6 @@
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipe</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Umur</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lokasi</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">PIC</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
@@ -146,7 +145,6 @@
                                     <td class="px-4 py-3 text-sm text-gray-500">{{ $item['mapped_data']['tipe_fixed_asset'] ?? '-' }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-500">{{ $item['mapped_data']['taksiran_umur'] ?? '-' }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-500">{{ $item['mapped_data']['lokasi'] ?? '-' }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-500">{{ $item['mapped_data']['pic'] ?? '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

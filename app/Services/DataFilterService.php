@@ -13,10 +13,11 @@ use Illuminate\Support\Facades\Validator;
 
 class DataFilterService
 {
-    public function __construct(private readonly PicMappingService $picMapping) {}
-
     /**
-     * Validate fields (all optional now, but with format validation)
+     * Validasi format field hasil mapping.
+     *
+     * PIC tidak divalidasi karena memang tidak diimpor (lihat
+     * `config/imports.ignored_fields`).
      */
     public function validateRequiredFields(array $data): array
     {
@@ -28,7 +29,6 @@ class DataFilterService
             'nama_fixed_asset' => 'nullable|string|max:255',
             'taksiran_umur' => 'nullable|integer|min:1|max:100',
             'efektif_mulai' => 'nullable|date',
-            'pic' => 'nullable|string|max:255',
             'nilai_awal' => 'nullable|numeric|min:0',
             'deskripsi' => 'nullable|string',
         ];
@@ -228,7 +228,10 @@ class DataFilterService
     }
 
     /**
-     * Resolve foreign keys from text values
+     * Resolve foreign keys from text values.
+     *
+     * PIC tidak termasuk: import tidak boleh mengubah PIC aset. Perpindahan
+     * PIC hanya lewat serah terima (`AssetHandoverService`).
      */
     public function resolveForeignKeys(array $data): array
     {
@@ -312,16 +315,9 @@ class DataFilterService
             $resolved['asset_type_id'] = $type->id;
         }
 
-        // Resolve PIC: hanya dari alias yang sudah diverifikasi user (`mapped`).
-        // Teks PIC lama tetap disimpan sebagai snapshot agar tidak hilang bila
-        // alias belum dipetakan.
-        if (empty($data['pic_user_id']) && ! empty($data['pic'])) {
-            $userId = $this->picMapping->resolveUserId((string) $data['pic']);
-
-            if ($userId !== null) {
-                $resolved['pic_user_id'] = $userId;
-            }
-        }
+        // PIC sengaja tidak di-resolve: import tidak boleh memindahkan PIC.
+        // Teks PIC lama tetap disimpan apa adanya bila sudah ada di aset,
+        // dan kolom PIC di file Excel diabaikan (config imports.ignored_fields).
 
         return $resolved;
     }

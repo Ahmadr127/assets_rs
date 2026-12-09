@@ -75,6 +75,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('imports')->as('imports.')->group(function () {
             Route::get('/', [ExcelImportController::class, 'index'])->name('index');
             Route::get('/create', [ExcelImportController::class, 'create'])->name('create');
+            Route::get('/template', [ExcelImportController::class, 'downloadTemplate'])->name('template');
             Route::post('/upload', [ExcelImportController::class, 'uploadAndDetect'])->name('upload');
             Route::get('/{batch}/mapping', [ExcelImportController::class, 'showMapping'])->name('mapping');
             Route::post('/{batch}/configure-mapping', [ExcelImportController::class, 'configureMapping'])->name('configure-mapping');

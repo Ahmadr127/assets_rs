@@ -171,7 +171,8 @@
                             <ul class="text-sm text-blue-800 space-y-1 list-disc list-inside">
                                 <li><strong>Kode:</strong> Akan di-generate otomatis jika tidak diisi (Format: FA20250105-0001)</li>
                                 <li><strong>Semua field bersifat opsional</strong> - isi sesuai kebutuhan</li>
-                                <li><strong>Duplikasi:</strong> Sistem akan cek berdasarkan Kode atau kombinasi Nama+Lokasi</li>
+                                <li><strong>PIC tidak diimpor</strong> - kolom PIC pada file akan diabaikan; perpindahan PIC hanya lewat Serah Terima Aset</li>
+                                <li><strong>Duplikasi:</strong> Sistem akan cek berdasarkan Kode Manual atau kombinasi Nama+Lokasi</li>
                                 <li><strong>Master Data:</strong> Lokasi, Status, Kondisi, Vendor, Brand akan dibuat otomatis jika belum ada</li>
                             </ul>
                         </div>

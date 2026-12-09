@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -39,6 +40,20 @@ class ExcelImportController extends Controller
     public function create(): View
     {
         return $this->response->uploadForm();
+    }
+
+    /**
+     * Unduh template Excel import.
+     *
+     * Header template dibangun dari `config('imports.fields')` sehingga
+     * strukturnya tidak pernah berbeda dengan field yang bisa dipetakan.
+     */
+    public function downloadTemplate(): BinaryFileResponse
+    {
+        return Excel::download(
+            new \App\Exports\ImportTemplateExport,
+            'template-import-aset.xlsx'
+        );
     }
 
     public function uploadAndDetect(ExcelUploadRequest $request): RedirectResponse

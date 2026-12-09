@@ -106,6 +106,66 @@ class ExcelImportTest extends TestCase
             ->assertSee('Upload');
     }
 
+    public function test_download_template_mengembalikan_excel_dengan_header_sesuai_config(): void
+    {
+        $response = $this->actingAs($this->admin)->get('/imports/template');
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'spreadsheetml.sheet',
+            (string) $response->headers->get('content-type')
+        );
+        $this->assertStringContainsString(
+            'attachment',
+            (string) $response->headers->get('content-disposition')
+        );
+
+        $path = $response->baseResponse->getFile()->getPathname();
+
+        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getActiveSheet();
+        $headers = [];
+
+        foreach ($sheet->getRowIterator(1, 1)->current()->getCellIterator() as $cell) {
+            $value = $cell->getValue();
+            if ($value !== null && $value !== '') {
+                $headers[] = $value;
+            }
+        }
+
+        // Struktur template = daftar field di config (satu sumber kebenaran).
+        $this->assertSame(array_values(config('imports.fields')), $headers);
+        $this->assertArrayHasKey('pic', config('imports.fields'));
+    }
+
+    public function test_header_template_terdeteksi_otomatis_saat_diunggah_ulang(): void
+    {
+        $response = $this->actingAs($this->admin)->get('/imports/template');
+        $path = $response->baseResponse->getFile()->getPathname();
+
+        $stored = 'imports/'.str()->uuid().'.xlsx';
+        Storage::put($stored, file_get_contents($path));
+
+        $batch = ImportBatch::create([
+            'user_id' => $this->admin->id,
+            'entity_type' => 'fixed_assets',
+            'original_filename' => 'template-import-aset.xlsx',
+            'stored_filename' => $stored,
+            'status' => 'pending',
+            'total_rows' => 0,
+        ]);
+
+        $headers = app(\App\Services\ExcelImportService::class)->detectHeaders($batch);
+
+        $this->assertCount(count(config('imports.fields')), $headers);
+
+        foreach ($headers as $header) {
+            $this->assertNotNull(
+                $header['suggested_field'],
+                'Header template tidak terdeteksi otomatis: '.$header['excel_header']
+            );
+        }
+    }
+
     public function test_mapping_menampilkan_header_dan_field_tersedia(): void
     {
         $batch = $this->makeBatch();
@@ -287,7 +347,7 @@ class ExcelImportTest extends TestCase
         $this->get('/imports')->assertRedirect('/login');
     }
 
-    public function test_import_menghubungkan_pic_dari_alias_yang_sudah_mapped(): void
+    public function test_import_mengabaikan_kolom_pic_dan_tidak_mengubah_pic_aset(): void
     {
         $pic = $this->makeUser('Ns. Ani');
 
@@ -299,27 +359,15 @@ class ExcelImportTest extends TestCase
             'confidence' => 1.0,
         ]);
 
-        // Alias yang belum direview tidak boleh menghasilkan relasi.
-        PicAlias::create([
-            'alias' => 'Zr. Belum Review',
-            'normalized_alias' => app(PicNameNormalizer::class)->normalize('Zr. Belum Review'),
-            'user_id' => $pic->id,
-            'status' => PicAlias::STATUS_PENDING,
-            'confidence' => 0.5,
-        ]);
-
         $filter = app(DataFilterService::class);
 
-        $mapped = $filter->resolveForeignKeys(['pic' => 'Ns. Ani', 'nama_fixed_asset' => 'Monitor']);
-        $this->assertSame($pic->id, $mapped['pic_user_id']);
-        $this->assertSame('Ns. Ani', $mapped['pic']);
+        // Teks PIC tidak lagi di-resolve menjadi user, bahkan saat alias sudah mapped.
+        $resolved = $filter->resolveForeignKeys(['pic' => 'Ns. Ani', 'nama_fixed_asset' => 'Monitor']);
+        $this->assertArrayNotHasKey('pic_user_id', $resolved);
 
-        $pending = $filter->resolveForeignKeys(['pic' => 'Zr. Belum Review', 'nama_fixed_asset' => 'Monitor']);
-        $this->assertArrayNotHasKey('pic_user_id', $pending);
-        $this->assertSame('Zr. Belum Review', $pending['pic']);
-
-        // Teks PIC yang tidak punya alias sama sekali tetap aman.
-        $unknown = $filter->resolveForeignKeys(['pic' => 'Orang Asing', 'nama_fixed_asset' => 'Monitor']);
-        $this->assertArrayNotHasKey('pic_user_id', $unknown);
+        // PIC juga tidak boleh ikut tersimpan lewat import.
+        $this->assertArrayNotHasKey('pic_user_id', config('imports.fields'));
+        $this->assertContains('pic', config('imports.ignored_fields'));
+        $this->assertContains('pic_user_id', config('imports.ignored_fields'));
     }
 }
