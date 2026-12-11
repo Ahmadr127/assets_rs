@@ -37,12 +37,16 @@ class AssetHandoverResource extends JsonResource
             'from' => [
                 'user_id' => $this->from_user_id,
                 'nama' => $this->from_pic_name,
+                'nip' => $this->whenLoaded('fromUser', fn () => $this->fromUser?->nip),
+                'username' => $this->whenLoaded('fromUser', fn () => $this->fromUser?->username),
                 'unit_id' => $this->from_unit_id,
                 'unit' => $this->whenLoaded('fromUnit', fn () => $this->fromUnit?->nama_unit),
             ],
             'to' => [
                 'user_id' => $this->to_user_id,
                 'nama' => $this->to_pic_name,
+                'nip' => $this->whenLoaded('toUser', fn () => $this->toUser?->nip),
+                'username' => $this->whenLoaded('toUser', fn () => $this->toUser?->username),
                 'unit_id' => $this->to_unit_id,
                 'unit' => $this->whenLoaded('toUnit', fn () => $this->toUnit?->nama_unit),
             ],

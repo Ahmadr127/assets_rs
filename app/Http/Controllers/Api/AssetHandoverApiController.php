@@ -40,6 +40,8 @@ class AssetHandoverApiController extends Controller
         $query = AssetHandover::query()->with([
             'fixedAsset.location',
             'fixedAsset.typeRef',
+            'fromUser',
+            'toUser',
             'fromUnit',
             'toUnit',
             'location',
@@ -97,7 +99,7 @@ class AssetHandoverApiController extends Controller
         $asset->load('picUser.unit');
 
         $handovers = $asset->handovers()
-            ->with(['fromUnit', 'toUnit', 'location', 'conditionRef', 'statusRef'])
+            ->with(['fromUser', 'toUser', 'fromUnit', 'toUnit', 'location', 'conditionRef', 'statusRef'])
             ->paginate($this->perPage($request));
 
         return ApiResponse::paginated(
