@@ -7,7 +7,7 @@
 
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; background: white; }
+        body { font-family: sans-serif; background: white; }
 
         /* Screen Preview */
         .container { max-width: 400px; margin: 20px auto; padding: 10px; }
@@ -37,7 +37,7 @@
             background: white;
         }
 
-        .qr-code svg {
+        .qr-code img {
             width: 75px;
             height: 75px;
         }
@@ -46,18 +46,14 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: center;
         }
 
-        .logo-section {
+        .company-name {
+            font-size: 6px;
+            font-weight: bold;
             text-align: center;
-            max-height: 12px;
-            overflow: hidden;
-        }
-
-        .logo-section img {
-            max-width: 100%;
-            max-height: 12px;
+            margin-bottom: 1px;
         }
 
         .nama-barang {
@@ -78,7 +74,7 @@
             text-align: center;
             padding: 1px;
             border: 1px solid #000;
-            font-family: 'Courier New', monospace;
+            font-family: monospace;
         }
 
         /* PRINT VERSION 5×2 cm (50×20 mm) */
@@ -111,8 +107,9 @@
             .no-print { display: none !important; }
 
             .label-stiker {
-                width: 50mm;
-                height: 20mm;
+                width: 48mm;
+                height: 18mm;
+                margin: 1mm;
                 padding: 0.5mm;
                 border: 1px solid #000;
                 display: block;
@@ -126,10 +123,10 @@
                 height: 100%;
             }
 
-            /* QR 18mm (SQUARE PERFECT) */
+            /* QR 16mm (SQUARE PERFECT) */
             .qr-code {
-                width: 19mm;
-                height: 19mm;
+                width: 16mm;
+                height: 16mm;
                 padding: 0.5mm;
                 display: flex;
                 align-items: center;
@@ -139,11 +136,11 @@
                 flex-shrink: 0;
             }
 
-            .qr-code svg {
-                width: 18mm !important;
-                height: 18mm !important;
-                max-width: 18mm !important;
-                max-height: 18mm !important;
+            .qr-code img {
+                width: 15mm !important;
+                height: 15mm !important;
+                max-width: 15mm !important;
+                max-height: 15mm !important;
             }
 
             .asset-info {
@@ -154,23 +151,18 @@
                 justify-content: center;
                 gap: 0.2mm;
                 overflow: hidden;
-                height: 19mm;
+                height: 16mm;
             }
 
-            .logo-section {
-                max-height: 3.5mm;
-                flex-shrink: 0;
+            .company-name {
+                font-size: 5pt;
+                font-weight: bold;
+                text-align: center;
                 width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-
-            .logo-section img {
-                max-width: 100%;
-                max-height: 3.5mm;
-                height: auto;
-                display: block;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                flex-shrink: 0;
             }
 
             .nama-barang {
@@ -189,12 +181,12 @@
             }
 
             .kode-manual {
-                font-size: 5.5pt;
+                font-size: 8pt;
                 font-weight: bold;
                 text-align: center;
                 padding: 0.3mm 0.5mm;
                 border: 1px solid #000;
-                font-family: 'Courier New', monospace;
+                font-family: monospace;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -204,8 +196,8 @@
             }
             
             /* Auto-scaling untuk asset number panjang */
-            .kode-manual.medium { font-size: 4.5pt; }
-            .kode-manual.long { font-size: 3.5pt; line-height: 1.1; white-space: normal; word-break: break-all; }
+            .kode-manual.medium { font-size: 7pt; }
+            .kode-manual.long { font-size: 6pt; line-height: 1.1; white-space: normal; word-break: break-all; }
         }
     </style>
 </head>
@@ -222,15 +214,12 @@
 
                 <!-- QR CODE -->
                 <div class="qr-code">
-                    {!! $qrCodeSvg !!}
+                    <img src="{{ $qrCodeImage }}" alt="QR Code">
                 </div>
 
                 <!-- DETAIL KANAN -->
                 <div class="asset-info">
-                    <div class="logo-section">
-                        <img src="{{ asset('images/logo.png') }}" alt="Logo" onerror="this.style.display='none'">
-                    </div>
-
+                    <div class="company-name">PT. Arthasabena Putra</div>
                     <div class="nama-barang">
                         {{ $fixedAsset->nama_fixed_asset }}
                     </div>

@@ -69,6 +69,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:manage_fixed_assets')->group(function () {
         Route::get('lookup/users', UserLookupController::class)->name('lookup.users');
 
+        // Filter Options (Async)
+        Route::get('fixed-assets/filter-options', [FixedAssetController::class, 'filterOptions'])->name('fixed-assets.filter-options');
         Route::resource('fixed-assets', FixedAssetController::class);
 
         // Excel Import routes

@@ -6,7 +6,7 @@
     <title>QR Code - {{ $fixedAsset->nama_fixed_asset }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; background: white; }
+        body { font-family: sans-serif; background: white; }
         
         /* Screen preview */
         .container { max-width: 400px; margin: 20px auto; padding: 10px; }
@@ -17,12 +17,15 @@
         .label-stiker { border: 2px solid #000; padding: 8px; background: white; max-width: 350px; }
         .label-content { display: flex; gap: 8px; align-items: stretch; }
         .qr-code { flex-shrink: 0; border: 1px solid #000; padding: 4px; background: white; display: flex; align-items: center; justify-content: center; }
-        .qr-code svg { display: block; width: 120px; height: 120px; }
-        .asset-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-        .logo-section { text-align: center; margin-bottom: 4px; max-height: 25px; overflow: hidden; }
-        .logo-section img { max-width: 100%; max-height: 25px; }
+        .qr-code img {
+            width: 120px;
+            height: 120px;
+        }
+        
+        .asset-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .company-name { font-size: 10px; font-weight: bold; text-align: center; margin-bottom: 2px; }
         .nama-barang { font-size: 11px; font-weight: bold; text-align: center; line-height: 1.2; word-wrap: break-word; flex: 1; display: flex; align-items: center; justify-content: center; }
-        .kode-manual { font-size: 9px; font-weight: bold; text-align: center; padding: 3px; border: 1px solid #000; font-family: 'Courier New', monospace; }
+        .kode-manual { font-size: 9px; font-weight: bold; text-align: center; padding: 3px; border: 1px solid #000; font-family: monospace; }
         
         /* PRINT STYLES - 6x5 cm */
         @media print {
@@ -34,8 +37,9 @@
             
             .label-stiker {
                 border: 1px solid #000;
-                width: 60mm;
-                height: 50mm;
+                width: 58mm;
+                height: 48mm;
+                margin: 1mm;
                 padding: 2mm;
                 background: white;
                 display: block;
@@ -55,19 +59,19 @@
                 flex-shrink: 0;
                 border: 1px solid #000;
                 padding: 1mm;
-                width: 27mm;
-                height: 27mm;
+                width: 28mm;
+                height: 28mm;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 box-sizing: border-box;
             }
             
-            .qr-code svg {
-                width: 25mm !important;
-                height: 25mm !important;
-                max-width: 25mm !important;
-                max-height: 25mm !important;
+            .qr-code img {
+                width: 26mm !important;
+                height: 26mm !important;
+                max-width: 26mm !important;
+                max-height: 26mm !important;
                 display: block;
             }
             
@@ -79,26 +83,18 @@
                 justify-content: center;
                 gap: 0.5mm;
                 overflow: hidden;
-                height: 27mm;
+                height: 28mm;
             }
-            
-            /* Logo - LEBIH BESAR */
-            .logo-section {
+
+            .company-name {
+                font-size: 7pt;
+                font-weight: bold;
                 text-align: center;
-                max-height: 8mm;
-                overflow: hidden;
-                flex-shrink: 0;
                 width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-            
-            .logo-section img {
-                max-width: 100%;
-                max-height: 8mm;
-                height: auto;
-                display: block;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                flex-shrink: 0;
             }
             
             .nama-barang {
@@ -117,12 +113,12 @@
             }
             
             .kode-manual {
-                font-size: 7pt;
+                font-size: 11pt;
                 font-weight: bold;
                 text-align: center;
                 padding: 0.8mm 1mm;
                 border: 1px solid #000;
-                font-family: 'Courier New', monospace;
+                font-family: monospace;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -132,8 +128,8 @@
             }
             
             /* Auto-scaling untuk asset number panjang */
-            .kode-manual.medium { font-size: 5.5pt; }
-            .kode-manual.long { font-size: 4.5pt; line-height: 1.1; white-space: normal; word-break: break-all; }
+            .kode-manual.medium { font-size: 9pt; }
+            .kode-manual.long { font-size: 8pt; line-height: 1.1; white-space: normal; word-break: break-all; }
         }
     </style>
 </head>
@@ -147,14 +143,11 @@
         <div class="label-stiker">
             <div class="label-content">
                 <div class="qr-code">
-                    {!! $qrCodeSvg !!}
+                    <img src="{{ $qrCodeImage }}" alt="QR Code">
                 </div>
                 
                 <div class="asset-info">
-                    <div class="logo-section">
-                        <img src="{{ asset('images/logo.png') }}" alt="Logo" onerror="this.style.display='none'">
-                    </div>
-                    
+                    <div class="company-name">PT.Arthasabena Putra</div>
                     <div class="nama-barang">
                         {{ $fixedAsset->nama_fixed_asset }}
                     </div>

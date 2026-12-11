@@ -38,6 +38,51 @@ class FixedAssetController extends Controller
     }
 
     /**
+     * Get filter options asynchronously.
+     */
+    public function filterOptions(Request $request)
+    {
+        $field = $request->query('field');
+
+        switch ($field) {
+            case 'nama_fixed_asset':
+                return FixedAsset::whereNotNull('nama_fixed_asset')
+                    ->where('nama_fixed_asset', '!=', '')
+                    ->distinct()
+                    ->orderBy('nama_fixed_asset')
+                    ->pluck('nama_fixed_asset', 'nama_fixed_asset');
+            case 'kode':
+                return FixedAsset::whereNotNull('kode_manual')
+                    ->where('kode_manual', '!=', '')
+                    ->distinct()
+                    ->orderBy('kode_manual')
+                    ->pluck('kode_manual', 'kode_manual');
+            case 'asset_number':
+                return FixedAsset::whereNotNull('asset_number')
+                    ->where('asset_number', '!=', '')
+                    ->distinct()
+                    ->orderBy('asset_number')
+                    ->pluck('asset_number', 'asset_number');
+            case 'year':
+                return FixedAsset::whereNotNull('efektif_mulai')
+                    ->selectRaw('EXTRACT(YEAR FROM efektif_mulai) as year')
+                    ->distinct()
+                    ->orderBy('year', 'desc')
+                    ->pluck('year', 'year');
+            case 'location_id':
+                return Location::orderBy('name')->pluck('name', 'id');
+            case 'asset_type_id':
+                return AssetType::orderBy('name')->pluck('name', 'id');
+            case 'status_id':
+                return AssetStatus::orderBy('name')->pluck('name', 'id');
+            case 'condition_id':
+                return AssetCondition::orderBy('name')->pluck('name', 'id');
+            default:
+                return [];
+        }
+    }
+
+    /**
      * Show the form for creating a new resource.
      */
     public function create()
