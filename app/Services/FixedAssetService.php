@@ -362,7 +362,7 @@ class FixedAssetService
 
     public function update(FixedAsset $asset, array $data): FixedAsset
     {
-        $asset->update($this->prepareData($data, false));
+        $asset->update($this->prepareData($data, false, $asset));
 
         return $asset;
     }
@@ -373,20 +373,37 @@ class FixedAssetService
     }
 
     /**
-     * Samakan perilaku lama: kolom legacy tetap diisi dari master terpilih,
-     * PIC disimpan sebagai snapshot teks dari user aset.
+     * Samakan perilaku lama: kolom legacy tetap diisi dari master terpilih.
+     *
+     * PIC mengikuti form lama: input teks `pic` disimpan apa adanya. Bila
+     * `pic` kosong tetapi `pic_user_id` dikirim (API), teks PIC diisi dari
+     * snapshot user aset. Pada update, tautan `pic_user_id` dilepas bila teks
+     * PIC diubah agar tampilan mengikuti teks baru.
      */
-    private function prepareData(array $data, bool $creating): array
+    private function prepareData(array $data, bool $creating, ?FixedAsset $asset = null): array
     {
         $data['harus_dicek_fisik'] = (bool) ($data['harus_dicek_fisik'] ?? false);
 
-        if ($creating) {
-            $data['pic'] = $this->resolvePicSnapshot($data['pic_user_id'] ?? null);
-        } else {
-            unset($data['pic'], $data['pic_user_id']);
-        }
-
         unset($data['pic_user_id_text']);
+
+        if ($creating) {
+            if (empty($data['pic']) && ! empty($data['pic_user_id'])) {
+                $data['pic'] = $this->resolvePicSnapshot($data['pic_user_id']);
+            }
+        } else {
+            // Perpindahan PIC antar user tetap lewat serah terima; form edit
+            // hanya mengubah teks PIC.
+            unset($data['pic_user_id']);
+
+            if ($asset && array_key_exists('pic', $data)) {
+                $newPic = trim((string) $data['pic']);
+                $oldPic = trim((string) $asset->pic);
+
+                if ($newPic !== $oldPic) {
+                    $data['pic_user_id'] = null;
+                }
+            }
+        }
 
         if (empty($data['tipe_fixed_asset']) && ! empty($data['asset_type_id'])) {
             $data['tipe_fixed_asset'] = AssetType::find($data['asset_type_id'])?->name;

@@ -223,24 +223,19 @@
                     @error('serial_number')<p class="mt-0.5 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
 
-                <!-- PIC (read-only; perubahan hanya lewat serah terima) -->
+                <!-- PIC -->
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1">
-                        PIC
+                    <label for="pic" class="block text-xs font-medium text-gray-700 mb-1">
+                        PIC <span class="text-red-500">*</span>
                     </label>
-                    <div class="block w-full px-2 py-1.5 border border-gray-200 rounded bg-gray-50 text-sm text-gray-900">
-                        {{ $fixedAsset->pic_display }}
-                    </div>
-                    <p class="mt-1 text-xs text-gray-500">
-                        {{ $fixedAsset->picUser?->unit?->nama_unit ?? ($fixedAsset->pic_user_id ? 'User aset' : 'Belum terhubung ke user') }}
-                    </p>
-                    @if(auth()->check() && auth()->user()->hasPermission('menu_asset_handovers'))
-                    <a href="{{ route('fixed-assets.handovers.index', $fixedAsset) }}"
-                       class="mt-1 inline-flex items-center text-xs font-medium text-indigo-600 hover:text-indigo-900">
-                        <i class="fas fa-right-left mr-1"></i> Riwayat / Serah Terima
-                    </a>
-                    @endif
-                    <p class="mt-1 text-xs text-gray-500">PIC hanya berubah melalui serah terima.</p>
+                    <input type="text" 
+                           id="pic" 
+                           name="pic" 
+                           value="{{ old('pic', $fixedAsset->pic) }}"
+                           required
+                           class="block w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 @error('pic') border-red-300 @enderror"
+                           placeholder="Penanggung jawab">
+                    @error('pic')<p class="mt-0.5 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
 

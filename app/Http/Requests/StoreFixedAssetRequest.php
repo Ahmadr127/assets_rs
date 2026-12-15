@@ -29,6 +29,7 @@ class StoreFixedAssetRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'pic' => 'PIC',
             'pic_user_id' => 'PIC',
             'nama_fixed_asset' => 'nama aset',
             'asset_type_id' => 'tipe aset',

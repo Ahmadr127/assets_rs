@@ -208,13 +208,16 @@ class FixedAssetCrudTest extends TestCase
     {
         $asset = $this->makeAsset(['nama_fixed_asset' => 'Aset Form']);
 
+        // Form memakai input teks PIC seperti form lama (bukan user picker).
         $this->actingAs($this->admin)->get('/fixed-assets/create')
             ->assertOk()
-            ->assertSee('userPicker');
+            ->assertSee('name="pic"', false)
+            ->assertDontSee('userPicker');
 
         $this->actingAs($this->admin)->get('/fixed-assets/'.$asset->id.'/edit')
             ->assertOk()
-            ->assertSee('Aset Form');
+            ->assertSee('Aset Form')
+            ->assertSee('name="pic"', false);
     }
 
     public function test_store_membuat_aset_dari_field_teks_master_dan_pic(): void
@@ -264,10 +267,9 @@ class FixedAssetCrudTest extends TestCase
         $this->assertDatabaseMissing('fixed_assets', ['kode' => $payload['kode']]);
     }
 
-    public function test_update_mengubah_data_tetapi_tidak_mengubah_pic(): void
+    public function test_update_mengubah_data_termasuk_teks_pic(): void
     {
         $picLama = $this->makeUser('PIC Lama');
-        $picLain = $this->makeUser('PIC Lain');
 
         $asset = $this->makeAsset([
             'nama_fixed_asset' => 'Nama Sebelum',
@@ -278,7 +280,6 @@ class FixedAssetCrudTest extends TestCase
         $response = $this->actingAs($this->admin)->put('/fixed-assets/'.$asset->id, [
             'nama_fixed_asset' => 'Nama Sesudah',
             'kode' => $asset->kode,
-            'pic_user_id' => $picLain->id,
             'pic' => 'PIC Lain',
             'harus_dicek_fisik' => 0,
         ]);
@@ -291,9 +292,25 @@ class FixedAssetCrudTest extends TestCase
         $this->assertSame('Nama Sesudah', $asset->nama_fixed_asset);
         $this->assertFalse($asset->harus_dicek_fisik);
 
-        // D5: PIC tidak boleh berubah dari form edit.
-        $this->assertSame($picLama->id, $asset->pic_user_id);
-        $this->assertSame('PIC Lama', $asset->pic);
+        // Form lama: teks PIC bisa diubah dari form edit. Tautan user dilepas
+        // karena teks tidak lagi cocok dengan user sebelumnya.
+        $this->assertSame('PIC Lain', $asset->pic);
+        $this->assertNull($asset->pic_user_id);
+        $this->assertSame('PIC Lain', $asset->pic_display);
+    }
+
+    public function test_store_menyimpan_teks_pic_dari_form(): void
+    {
+        $payload = $this->storePayload(['pic' => 'Ns. Penanggung Jawab']);
+
+        $response = $this->actingAs($this->admin)->post('/fixed-assets', $payload);
+
+        $response->assertRedirect(route('fixed-assets.index'));
+
+        $asset = FixedAsset::where('kode', $payload['kode'])->firstOrFail();
+
+        $this->assertSame('Ns. Penanggung Jawab', $asset->pic);
+        $this->assertSame('Ns. Penanggung Jawab', $asset->pic_display);
     }
 
     public function test_show_dan_show_public_menampilkan_aset(): void

@@ -14,12 +14,12 @@ class UpdateFixedAssetRequest extends FormRequest
     }
 
     /**
-     * D5: PIC tidak boleh diubah dari form edit; hanya lewat serah terima.
-     * Field PIC dibuang sebelum validasi agar tidak ada query ke user shared.
+     * PIC pada form edit mengikuti form lama: teks `pic` boleh diubah.
+     * Perpindahan PIC antar user aset tetap lewat serah terima, sehingga
+     * `pic_user_id`/`pic_user_id_text` dibuang sebelum validasi.
      */
     protected function prepareForValidation(): void
     {
-        $this->request->remove('pic');
         $this->request->remove('pic_user_id');
         $this->request->remove('pic_user_id_text');
 
