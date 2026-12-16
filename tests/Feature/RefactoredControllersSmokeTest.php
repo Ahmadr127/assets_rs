@@ -211,4 +211,41 @@ class RefactoredControllersSmokeTest extends TestCase
         $this->assertSame('text/html; charset=UTF-8', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('Aset Cetak', $response->getContent());
     }
+
+    public function test_semua_template_cetak_qr_dapat_dirender(): void
+    {
+        $formats = [
+            '6x5' => [6, 5],
+            '5x3' => [5, 3],
+            '5x2.5' => [5, 2.5],
+            '5x2' => [5, 2],
+        ];
+
+        foreach ($formats as $code => [$width, $height]) {
+            PrintFormat::create([
+                'code' => $code,
+                'name' => 'Label '.$code,
+                'width_cm' => $width,
+                'height_cm' => $height,
+                'is_default' => $code === '6x5',
+                'is_active' => true,
+            ]);
+        }
+
+        $asset = FixedAsset::create([
+            'kode' => 'AST-PRINT-ALL',
+            'nama_fixed_asset' => 'Aset Cetak Semua Format',
+            'status' => 'aktif',
+            'kondisi' => 'baik',
+        ]);
+
+        foreach (array_keys($formats) as $code) {
+            $response = $this->get('/qr/asset/'.$asset->id.'/print?format='.$code);
+
+            $response->assertOk();
+            $this->assertStringContainsString('Aset Cetak Semua Format', $response->getContent());
+            $this->assertStringContainsString('<svg', $response->getContent());
+            $this->assertStringNotContainsString('QR Code generation failed', $response->getContent());
+        }
+    }
 }

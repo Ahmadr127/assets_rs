@@ -17,9 +17,10 @@
         .label-stiker { border: 2px solid #000; padding: 8px; background: white; max-width: 350px; }
         .label-content { display: flex; gap: 8px; align-items: stretch; }
         .qr-code { flex-shrink: 0; border: 1px solid #000; padding: 4px; background: white; display: flex; align-items: center; justify-content: center; }
-        .qr-code img {
-            width: 120px;
-            height: 120px;
+        .qr-code svg {
+            display: block;
+            width: 120px !important;
+            height: 120px !important;
         }
         
         .asset-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -67,7 +68,7 @@
                 box-sizing: border-box;
             }
             
-            .qr-code img {
+            .qr-code svg {
                 width: 26mm !important;
                 height: 26mm !important;
                 max-width: 26mm !important;
@@ -143,7 +144,7 @@
         <div class="label-stiker">
             <div class="label-content">
                 <div class="qr-code">
-                    <img src="{{ $qrCodeImage }}" alt="QR Code">
+                    {!! $qrCodeSvg !!}
                 </div>
                 
                 <div class="asset-info">

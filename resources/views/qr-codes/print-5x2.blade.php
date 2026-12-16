@@ -37,9 +37,10 @@
             background: white;
         }
 
-        .qr-code img {
-            width: 75px;
-            height: 75px;
+        .qr-code svg {
+            display: block;
+            width: 75px !important;
+            height: 75px !important;
         }
 
         .asset-info {
@@ -136,11 +137,12 @@
                 flex-shrink: 0;
             }
 
-            .qr-code img {
+            .qr-code svg {
                 width: 15mm !important;
                 height: 15mm !important;
                 max-width: 15mm !important;
                 max-height: 15mm !important;
+                display: block;
             }
 
             .asset-info {
@@ -214,7 +216,7 @@
 
                 <!-- QR CODE -->
                 <div class="qr-code">
-                    <img src="{{ $qrCodeImage }}" alt="QR Code">
+                    {!! $qrCodeSvg !!}
                 </div>
 
                 <!-- DETAIL KANAN -->
