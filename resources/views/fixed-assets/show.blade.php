@@ -263,8 +263,8 @@
         </div>
 
         <!-- QR Code -->
-        <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
-            <div class="px-3 py-2 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+        <div class="relative z-30 bg-white shadow-sm border border-gray-200 rounded-lg">
+            <div class="px-3 py-2 bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200 rounded-t-lg">
                 <h3 class="text-lg font-semibold text-gray-900 flex items-center">
                     <i class="fas fa-qrcode mr-2 text-indigo-600"></i>
                     QR Code Asset
